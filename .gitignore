@@ -3,7 +3,7 @@ __pycache__/
 *.pyc
 *.pyo
 
-# 虚拟环境（本项目当前零依赖，如未来引入第三方包再启用）
+# 虚拟环境（已建 F:\workbench\.venv，后续装组件只进这里，不污染全局 Python）
 .venv/
 venv/
 
@@ -13,3 +13,6 @@ venv/
 # 编辑器 / 系统
 .DS_Store
 Thumbs.db
+
+# WorkBuddy 项目记忆目录（非源码，不入库）
+.workbuddy/

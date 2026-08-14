@@ -26,6 +26,7 @@ Obsidian 笔记收敛成**一屏直达的入口卡片墙**，解决「Obsidian �
 
 ```
 F:\workbench\
+├── .venv/                        # 项目级虚拟环境（git 已忽略）：后续装组件只进这里，绝不污染全局 Python
 ├── agent.md                      # 本说明文件
 ├── CONTEXT.md                    # 术语表（入口/卡片墙/配置清单/生成器…），写文案前先对齐用词
 ├── localhost/                    # ★ 主用：实时版（常驻 Python 服务 + 页面内实时扫目录）
@@ -51,7 +52,7 @@ F:\workbench\
 ### 3.1 localhost 实时版（主用）
 - 双击 `F:\workbench\localhost\启动.cmd` → 自动起服务 + 开浏览器 `http://localhost:8765/`。
 - 关闭服务窗口或 Ctrl+C 即停止。**服务必须由本机用户双击启动**——agent 会话无法拉起常驻进程（见工作区 memory 的沙箱限制）。
-- 手动起：`python serve.py`（用 `C:\Users\Dell\.workbuddy\binaries\python\versions\3.13.12\python.exe`）。
+- 手动起：`F:\workbench\.venv\Scripts\python.exe serve.py`（venv 由 WorkBuddy 托管的 3.13.12 创建，跑本项目脚本统一用它）。
 - 行为：每次请求 `GET /api/entries` 都重新扫描目录 → 页面**实时**反映文件夹变化；前端每 4 秒静默轮询。
 
 ### 3.2 file:// 静态版（备份）
@@ -151,5 +152,5 @@ F:\workbench\
 - 本项目所有文件只放 `F:\workbench\` 下，不散落知识库其他位置。
 - 单文件零外链：HTML 全部 CSS/JS/图标内联，不引任何 CDN/框架；图标用内联 SVG，不用 emoji。
 - 新增能力在 `F:\workbench\` 下开新子文件夹，别塞进 folder-launcher 现有目录。
-- 依赖：Python 标准库（http.server / json / os / pathlib / subprocess / urllib），**零第三方包**，用 WorkBuddy 托管的 3.13.12 解释器即可。
+- 依赖隔离：当前为 Python 标准库（http.server / json / os / pathlib / subprocess / urllib），**零第三方包**。若后续需要装组件（Flask / FastAPI / 前端构建链 / Pillow 等），**一律装进项目本地虚拟环境 `F:\workbench\.venv`**（已建好、git 已忽略），用 `F:\workbench\.venv\Scripts\pip install <pkg>`；**绝不装进全局 Python**，也别用 WorkBuddy 默认的隔离 venv。跑本项目脚本统一用 `F:\workbench\.venv\Scripts\python.exe`。
 - 写操作（增删入口、改配置）属用户数据层面，动手前确认用户意图；本说明文档 `agent.md` / `CONTEXT.md` 可自由更新以反映项目现状。
