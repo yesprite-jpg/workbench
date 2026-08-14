@@ -96,6 +96,7 @@
     border:1px dashed var(--hairline);border-radius:var(--radius);padding:20px;
     display:flex;align-items:center;justify-content:center;color:var(--muted);cursor:pointer;font-size:13px;
   }
+  .add-card svg{width:16px;height:16px;margin-right:6px}
   .add-card:hover{border-color:var(--hairline-hover);color:var(--text)}
   .collapse{font-size:13px;color:var(--muted);margin-top:24px;cursor:pointer;display:inline-block}
   .collapse:hover{color:var(--text)}
@@ -340,10 +341,10 @@ function renderFolder(){
   const fav=FOLDER.filter(e=>isFav('folder',e.path));
   const all=FOLDER.filter(e=>!isFav('folder',e.path));
   renderCards(document.getElementById('folder-fav'), fav, 'folder', e=>({name:e.name,meta:e.group?e.group+' · '+e.count+' 项':e.count+' 项', link:e.link}));
-  renderCards(document.getElementById('folder-all'), all, 'folder', e=>({name:e.name,meta:e.group?e.group+' · '+e.count+' 项':e.count+' 项', link:e.link}));
+  renderCards(document.getElementById('folder-all'), all, 'folder', e=>({name:e.name,meta:e.group?e.group+' · '+e.count+' 项':e.count+' 项', link:e.link}), '添加入口');
 }
 
-function renderCards(container, list, type, map){
+function renderCards(container, list, type, map, addLabel){
   container.innerHTML='';
   list.forEach(item=>{
     const m=map(item);
@@ -362,6 +363,15 @@ function renderCards(container, list, type, map){
     };
     container.appendChild(card);
   });
+  // 折叠区末尾虚线「+ 添加」卡（对应交付文档 F5 / demo 全部入口区）
+  if(addLabel){
+    const add=document.createElement('div');
+    add.className='add-card';
+    add.innerHTML=ICON.plus+'<span>'+esc(addLabel)+'</span>';
+    const msg = type==='folder' ? '添加入口功能（模拟）' : addLabel+'（原型演示）';
+    add.onclick=()=>alert(msg);
+    container.appendChild(add);
+  }
 }
 
 // ===== 启动 Tab =====
@@ -369,11 +379,11 @@ function renderLaunch(){
   const afav=APP.filter(e=>isFav('app',e.target));
   const aall=APP.filter(e=>!isFav('app',e.target));
   renderCards(document.getElementById('app-fav'), afav, 'app', e=>({name:e.name, meta:e.group||''}));
-  renderCards(document.getElementById('app-all'), aall, 'app', e=>({name:e.name, meta:e.group||''}));
+  renderCards(document.getElementById('app-all'), aall, 'app', e=>({name:e.name, meta:e.group||''}), '添加软件');
   const ufav=URL.filter(e=>isFav('url',e.target));
   const uall=URL.filter(e=>!isFav('url',e.target));
   renderCards(document.getElementById('url-fav'), ufav, 'url', e=>({name:e.name, meta:e.group||''}));
-  renderCards(document.getElementById('url-all'), uall, 'url', e=>({name:e.name, meta:e.group||''}));
+  renderCards(document.getElementById('url-all'), uall, 'url', e=>({name:e.name, meta:e.group||''}), '添加书签');
 }
 
 document.getElementById('launch-input').addEventListener('keydown', async ev=>{
