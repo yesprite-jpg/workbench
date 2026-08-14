@@ -108,7 +108,7 @@ components:
     gap: 12px
   nav-item-active:
     color: "{colors.text}"
-    indicator: "left 1px vertical line, height 20px, color {colors.text}"
+    indicator: "::before, left:-24px (sidebar edge), width:1px, height:20px, bg {colors.text}"
   capture-input:
     color: "{colors.muted-light}"
     typography: "{typography.body-md}"
@@ -348,7 +348,7 @@ colors:
 - **侧边栏：** 固定 240px（`min-width:240px`），不滚动内容区跟随。
 - **主内容区：** `flex:1`；`overflow-y:auto`；`padding:48px 56px`。
 - **入口网格：** `repeat(auto-fill, minmax(240px, 1fr))`，gap 16px。常用入口为 8 个，抽屉打开时主区收窄，正好排成 2 行 × 4 列。
-- **抽屉打开让位：** 抽屉 `fixed` 右侧 420px，打开时主内容区 `padding-right` 从 56 → 476（让出 420 + 间距），**挤开式而非遮罩**，左侧内容不被遮挡。
+- **右侧抽屉（覆盖式浮层）：** `position:fixed` 右侧 420px、`z-index:100`、`transform:translateX(100%)→0` 滑入；背景 `{colors.surface}`、左 1px hairline、`padding:32 28`。展开时**盖住主内容区右侧 420px**（当前定稿实现，已与用户确认保持现状），进入页面**默认展开「项目资料」**。左侧总览不被重排挤开，而是被浮层覆盖——这是有意为之，不要自行改回挤开式。
 
 ### 留白哲学
 纯黑画布 + 发丝线 + 48px 区块留白，形成安静的工具感节奏。区块之间用明确的 hairline（不是只靠距离），避免去盒化后内容糊成一片。这与早期「只靠距离分块」的失败尝试不同——那版在深色背景下所有内容融成一坨。
@@ -380,12 +380,31 @@ colors:
 - 图标一律 **line 风格**（1.5px stroke），内联 SVG 最佳；原型中曾用 lucide + fontawesome CDN，开发时应改为内联 SVG 或统一图标库，避免 3 个 CDN 依赖。
 - 不使用摄影、不使用写实插画、不使用渐变填充图标。
 
+**图标尺寸表：**
+
+| 尺寸 | 值 | 使用场景 |
+|---|---|---|
+| 小 | 16px | 折叠头、卡片内星标、列表前缀 |
+| 中 | 18–20px | 导航项图标、抽屉关闭 ✕、文件行图标 |
+| 大 | 22–24px | 侧栏常驻速记前缀、启动器/待办输入框前缀、空状态 |
+
+所有图标 `stroke-only`、`fill="none"`、`stroke-width:1.5`、`stroke="currentColor"`，线端 round。除抽屉返回胶囊（pill 20px）外无圆角容器包裹图标。
+
+## 动效与过渡
+
+- **时长：** 全局 0.15s（150ms），抽屉滑入 0.2s。
+- **缓动：** `ease`。
+- **可过渡属性：** 仅 `color`、`border-color`、`opacity`、`transform`。
+- **禁止过渡：** `background-color`、`box-shadow`、`width`、`height`、`margin`、`padding`。
+- 全局过渡基准：`* { transition: color 0.15s ease, border-color 0.15s ease; }`。
+- 拖拽反馈：被拖拽项仅 `opacity:0.5`；落点用 2px 水平线指示，禁止背景变色或阴影。
+
 ## 组件
 
 ### 侧边栏（sidebar）
 固定 240px，背景 `{colors.bg}`，右侧 1px hairline 分隔，padding `32 24 20`。自上而下：品牌字「工作台」（13px muted-light，letter-spacing 1px，距导航 48px）→ 3 个导航项（文件夹 / 启动 / 待办，各带 line 图标，14px muted，hover→text）→ `margin-top:auto` 把底部推到底：常驻速记输入（仅底边线，13px，placeholder「速记…按回车存入待办」）→ footer（左「本地 · 零账号」11px muted，右 sun 主题图标 14px，hover→text）。
 
-**导航选中态（`nav-item-active`）：** 文字变 `{colors.text}` + **左侧 1px 竖线**（height 20px，bg text）。**不是背景填充、不是药丸、不是左边框加粗**——这是本系统相对早期版本最核心的视觉修正。
+**导航选中态（`nav-item-active`）：** 文字变 `{colors.text}` + **左侧 1px 竖线**（通过 `::before`，`left:-24px` 贴侧栏最左边缘、`top:50%` 居中、`width:1px`、`height:20px`、色 `{colors.text}`——注意竖线在侧栏外缘，不是 nav 文字左侧）。**不是背景填充、不是药丸、不是左边框加粗**——这是本系统相对早期版本最核心的视觉修正。
 
 ### 主内容区 · 三 Tab
 
@@ -410,8 +429,15 @@ colors:
 2. 清单 `todo-item`：拖拽手柄（默认隐藏，hover 显）+ 16px 勾选框 + 15px 文本 + 删除 ✕（hover 显）；完成态删除线 + 变灰；底边线 #222（比 hairline 更暗）。
 3. 状态行「N 项待办 · M 项已完成」11px muted。
 
-### 右侧抽屉（drawer）
-`fixed` 右侧 420px，背景 `{colors.surface}`，左 1px hairline，padding `32 28`，进入页面**默认展开「项目资料」**。内部：头部行（左「← 文件夹」胶囊返回 pill 20px / 右极简 ✕ 线条无边框无底色）→ 标题 26px → 副标题 13px muted → hairline → 文件列表（图标 + 名称 + 时间靠右）。
+### 右侧抽屉（drawer）— 覆盖式浮层
+机制：`position:fixed; right:0; width:420px; height:100vh; z-index:100`，`transform:translateX(100%)`（收起）→ `translateX(0)`（展开，0.2s ease 滑入），盖住主区右侧 420px。背景 `{colors.surface}`、左 1px hairline、`padding:32 28`，进入页面**默认展开「项目资料」**。
+内部：头部行（左「← 文件夹」胶囊返回 `pill` 20px / 右极简 ✕ 线条无边框无底色，点击热区应 ≥32px）→ 标题 26px → 副标题 13px muted → hairline → 文件列表（图标 + 名称 + 时间靠右）。
+
+### 空状态
+
+- 待办清单为空时：居中一行 muted 提示（如「还没有记录，上面那行随手写一句就好」），无背景、无边框、不堆图标。
+- 折叠区展开为空时：一行 muted 提示（如「在上方点 ☆ 加入常用」），不画空卡片。
+- 空状态一律用文字 + 弱化色，不引入插画、不引入彩色。
 
 ## 该做与不该做
 
@@ -431,7 +457,10 @@ colors:
 - 不要把强调色用成多种色相（不要绿/红/橙状态色）。
 - 不要引入衬线展示字体或外部 web 字体。
 - 不要把收藏上限统一：文件夹常用 = 8，软件/网址常用 = 5。
-- 不要遮挡左侧：抽屉用挤开式（padding 让位），不要做遮罩浮层。
+- 抽屉不做挤开式重排——当前定稿为**覆盖式浮层**（fixed + z-index 滑入，盖住主区右侧 420px）。这跟用户早期「不遮挡」探索相反，但已确认以本版为准；除非 PM 后续拍板改挤开式，不要自行改回。
+- 不要使用 `rgba()` 透明度模拟层级——保持全部不透明色值，层级靠 `bg`/`surface` 色阶与 hairline 线表达。
+- 任何场景字号不得低于 `11px`（`caption-soft` 已是最小）。
+- 不要使用 `font-weight:100/200` 的过细字重（中文屏显发虚）；最细用 400。
 
 ## 响应式行为
 
@@ -493,4 +522,5 @@ colors:
 - 原型中图标用 lucide + fontawesome **三个 CDN 依赖**，生产应替换为内联 SVG 或统一图标库。
 - 抽屉默认展开内容固定为「项目资料」，真实数据接入后需改为动态路由。
 - 收藏上限（文件夹 8 / 软件网址 5）当前为前端常量，接入后端后需与存储策略对齐。
-- 动画/过渡（抽屉 0.2s transform、hover 边框变色）时长不在本文件强约束范围，保持克制即可。
+- 动画/过渡已纳入规范（见「动效与过渡」）：全局 0.15s ease、仅 color/border-color/opacity/transform，抽屉滑入 0.2s。新组件须遵守，不得引入时长 >0.3s 或位移型动画。
+- CSS 组织顺序建议：变量（`:root` + `[data-theme="light"]`）→ reset → 基础（body 字体/背景）→ 布局（sidebar/main/drawer）→ 组件（按依赖）→ 工具类 → 响应式 `@media`（最后）。新页面开发应沿用此顺序，便于其他 agent 维护。
