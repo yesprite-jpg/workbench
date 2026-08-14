@@ -155,6 +155,22 @@
   .f-name{font-size:14px;flex:1}
   .f-time{font-size:12px;color:var(--muted);flex:none}
 
+  /* ===== 添加弹窗 ===== */
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:200;display:none;align-items:center;justify-content:center}
+  .modal.open{display:flex}
+  .modal-box{width:420px;max-width:90vw;background:var(--surface);border:1px solid var(--hairline);border-radius:var(--radius);padding:28px}
+  .modal-box h3{font-size:16px;font-weight:500;margin-bottom:20px}
+  .modal-label{font-size:12px;color:var(--muted);margin:14px 0 6px;display:block}
+  .modal-input{border:0;border-bottom:1px solid var(--hairline);background:transparent;color:var(--text);font-size:14px;padding:8px 0;width:100%;outline:none;font-family:inherit}
+  .modal-input:focus{border-color:var(--text)}
+  .modal-input::placeholder{color:var(--muted-light)}
+  .modal-err{color:#ff6b6b;font-size:12px;min-height:16px;margin-top:12px}
+  .modal-actions{display:flex;justify-content:flex-end;gap:12px;margin-top:8px}
+  .modal-cancel{border:1px solid var(--hairline);background:transparent;color:var(--muted);font-size:13px;padding:8px 18px;border-radius:var(--radius);cursor:pointer;font-family:inherit;transition:border-color .12s,color .12s}
+  .modal-cancel:hover{color:var(--text);border-color:var(--hairline-hover)}
+  .modal-ok{background:var(--primary);color:#fff;border:0;font-size:13px;padding:8px 18px;border-radius:var(--radius);cursor:pointer;font-family:inherit}
+  .modal-ok:hover{opacity:.9}
+
   .hidden{display:none!important}
 </style>
 </head>
@@ -216,6 +232,24 @@
     <hr class="d-divider">
     <div id="drawer-files"></div>
   </aside>
+
+  <!-- 添加入口弹窗 -->
+  <div class="modal" id="add-modal">
+    <div class="modal-box">
+      <h3 id="add-title">添加</h3>
+      <label class="modal-label" for="add-name">名称</label>
+      <input class="modal-input" id="add-name" placeholder="如：素材库 / Chrome / 维基">
+      <label class="modal-label" id="add-field2-label" for="add-field2">路径</label>
+      <input class="modal-input" id="add-field2" placeholder="F:\path\xxx">
+      <label class="modal-label" for="add-group">分组（可选）</label>
+      <input class="modal-input" id="add-group" placeholder="如：工具 / 课程 / 开发">
+      <div class="modal-err" id="add-err"></div>
+      <div class="modal-actions">
+        <button class="modal-cancel" id="add-cancel">取消</button>
+        <button class="modal-ok" id="add-ok">添加</button>
+      </div>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -368,11 +402,51 @@ function renderCards(container, list, type, map, addLabel){
     const add=document.createElement('div');
     add.className='add-card';
     add.innerHTML=ICON.plus+'<span>'+esc(addLabel)+'</span>';
-    const msg = type==='folder' ? '添加入口功能（模拟）' : addLabel+'（原型演示）';
-    add.onclick=()=>alert(msg);
+    add.onclick=()=>openAddModal(type, addLabel);
     container.appendChild(add);
   }
 }
+
+// ===== 添加入口弹窗（真实写入 entries.json）=====
+function openAddModal(type, label){
+  const m=document.getElementById('add-modal');
+  m.dataset.type=type;
+  document.getElementById('add-title').textContent=label;
+  const isFolder=type==='folder';
+  document.getElementById('add-field2-label').textContent=isFolder?'文件夹路径':(type==='app'?'启动路径（exe/lnk）':'网址（http/https）');
+  document.getElementById('add-field2').placeholder=isFolder?'F:\\obsidianTemp\\maopao\\raw\\xxx':(type==='app'?'F:\\player\\mpv.exe':'https://example.com');
+  document.getElementById('add-name').value='';
+  document.getElementById('add-field2').value='';
+  document.getElementById('add-group').value='';
+  document.getElementById('add-err').textContent='';
+  m.classList.add('open');
+  document.getElementById('add-name').focus();
+}
+function closeAddModal(){
+  document.getElementById('add-modal').classList.remove('open');
+}
+async function submitAdd(){
+  const m=document.getElementById('add-modal');
+  const type=m.dataset.type;
+  const name=document.getElementById('add-name').value.trim();
+  const field2=document.getElementById('add-field2').value.trim();
+  const group=document.getElementById('add-group').value.trim();
+  const errEl=document.getElementById('add-err');
+  if(!name){ errEl.textContent='名称必填'; return; }
+  if(!field2){ errEl.textContent=(type==='folder'?'文件夹路径':(type==='app'?'软件路径':'网址'))+'必填'; return; }
+  const payload = type==='folder' ? {name, path:field2, group} : {name, target:field2, group};
+  try{
+    await api('/api/'+type+'/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    closeAddModal();
+    if(type==='folder'){ const f=await api('/api/folder/list'); FOLDER=f.entries||[]; renderFolder(); }
+    else if(type==='app'){ const a=await api('/api/app/list'); APP=a.entries||[]; renderLaunch(); }
+    else { const u=await api('/api/url/list'); URL=u.entries||[]; renderLaunch(); }
+  }catch(e){ errEl.textContent='添加失败：'+e.message; }
+}
+document.getElementById('add-cancel').onclick=closeAddModal;
+document.getElementById('add-ok').onclick=submitAdd;
+document.getElementById('add-modal').addEventListener('click',ev=>{ if(ev.target.id==='add-modal') closeAddModal(); });
+document.addEventListener('keydown',ev=>{ if(ev.key==='Escape') closeAddModal(); });
 
 // ===== 启动 Tab =====
 function renderLaunch(){

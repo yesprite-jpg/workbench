@@ -11,6 +11,7 @@
 """
 import json
 import os
+import re
 import urllib.parse
 import datetime
 
@@ -67,6 +68,65 @@ def make_link(abspath, vault_root, vault_id):
 def load_cfg():
     with open(ENTRIES_PATH, encoding="utf-8") as f:
         return json.load(f)
+
+
+def save_cfg(cfg):
+    """原子写回 entries.json（先写临时文件再 replace，避免半截写入）。"""
+    tmp = ENTRIES_PATH + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(cfg, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, ENTRIES_PATH)
+
+
+def add_entry(kind, data):
+    """往 entries.json 追加一个新入口。返回 (ok, error)。
+
+    kind: 'folder' | 'app' | 'url'
+    data: dict{name, path(文件夹) / target(软件·网址), group(可选)}
+    校验点：
+    - 名称必填；不允许与已有同类型入口重复（按 path/target 归一后比较）
+    - folder：路径须真实存在且是目录
+    - app   ：target 须是本地存在的文件（v1 不支持命令/脚本）
+    - url   ：target 须以 http(s):// 开头
+    """
+    if kind not in ("folder", "app", "url"):
+        return (False, "未知类型")
+    if not isinstance(data, dict):
+        return (False, "参数格式错误")
+    name = (data.get("name") or "").strip()
+    if not name:
+        return (False, "名称必填")
+    cfg = load_cfg()
+    entries = cfg.setdefault("entries", [])
+    if kind == "folder":
+        raw = (data.get("path") or "").strip()
+        if not raw:
+            return (False, "文件夹路径必填")
+        abspath = os.path.abspath(raw.replace("/", "\\"))
+        if not os.path.isdir(abspath):
+            return (False, "该文件夹不存在或不是目录")
+        for e in entries:
+            if e.get("path") and os.path.normpath(e["path"]) == os.path.normpath(abspath):
+                return (False, "该文件夹已在入口中")
+        entries.append({"name": name, "path": abspath, "group": (data.get("group") or "").strip()})
+    else:  # app / url
+        raw = (data.get("target") or "").strip()
+        if not raw:
+            return (False, "目标必填")
+        if kind == "url":
+            if not re.match(r"^https?://", raw, re.IGNORECASE):
+                return (False, "网址须以 http:// 或 https:// 开头")
+        else:  # app
+            ap = os.path.normpath(raw.replace("/", "\\"))
+            if not os.path.isfile(ap):
+                return (False, "该软件路径不存在（v1 仅支持本地文件）")
+            raw = ap
+        for e in entries:
+            if e.get("type") == kind and e.get("target") and os.path.normpath(e["target"]) == os.path.normpath(raw):
+                return (False, "该%s已在入口中" % ("软件" if kind == "app" else "网址"))
+        entries.append({"name": name, "target": raw, "group": (data.get("group") or "").strip(), "type": kind})
+    save_cfg(cfg)
+    return (True, None)
 
 
 def scan_entry(entry, vault_root, vault_id):

@@ -22,6 +22,15 @@ def handle_list(ctx):
     ]})
 
 
+def handle_add(ctx):
+    if not isinstance(ctx.body, dict):
+        return ctx.err(400, "参数格式错误")
+    ok, err = core.add_entry("app", ctx.body)
+    if not ok:
+        return ctx.err(400, err)
+    ctx.ok({"ok": True})
+
+
 def handle_launch(ctx):
     raw = (ctx.body or {}).get("target", "") if isinstance(ctx.body, dict) else ""
     if not raw:
@@ -42,5 +51,6 @@ def handle_launch(ctx):
 def routes():
     return {
         "/api/app/list": handle_list,
+        "/api/app/add": handle_add,
         "/api/app/launch": handle_launch,
     }

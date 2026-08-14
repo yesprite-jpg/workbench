@@ -44,6 +44,15 @@ def handle_list(ctx):
     ctx.ok({"entries": items})
 
 
+def handle_add(ctx):
+    if not isinstance(ctx.body, dict):
+        return ctx.err(400, "参数格式错误")
+    ok, err = core.add_entry("folder", ctx.body)
+    if not ok:
+        return ctx.err(400, err)
+    ctx.ok({"ok": True})
+
+
 def handle_drawer(ctx):
     p = (ctx.query.get("path", [""])[0] or "").strip()
     if not p:
@@ -111,6 +120,7 @@ def handle_scan(ctx):
 def routes():
     return {
         "/api/folder/list": handle_list,
+        "/api/folder/add": handle_add,
         "/api/folder/drawer": handle_drawer,
         "/api/open": handle_open,
         "/api/allow": handle_allow,
