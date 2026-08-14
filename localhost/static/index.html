@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<!-- folder-launcher localhost 版：常驻服务实时列目录；智能跳转同 file:// 版 -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>文件夹入口工作台 · 实时版</title>
+<style>
+  :root{
+    --bg:#f5f6f8; --panel:#ffffff; --text:#1f2430; --muted:#8a93a6;
+    --line:#e6e9f0; --accent:#4f7cff; --accent-soft:#eaf0ff;
+    --chip:#eef1f6; --folder:#f6b73c; --file:#7d8aa5; --shadow:0 1px 3px rgba(20,30,60,.08);
+  }
+  [data-theme="dark"]{
+    --bg:#16181d; --panel:#1f2229; --text:#e6e9ef; --muted:#8b93a4;
+    --line:#2c3039; --accent:#6b95ff; --accent-soft:#232b40;
+    --chip:#262b35; --folder:#f6b73c; --file:#9aa6bd; --shadow:0 1px 3px rgba(0,0,0,.4);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg);color:var(--text);-webkit-text-size-adjust:100%}
+  header{padding:20px 22px 14px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.3px}
+  .sub{color:var(--muted);font-size:12.5px;margin-top:2px}
+  .spacer{flex:1}
+  .search{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);
+    border-radius:10px;padding:8px 12px;min-width:220px}
+  .search input{border:0;outline:0;background:transparent;color:var(--text);font-size:15px;width:100%}
+  .search svg{width:16px;height:16px;fill:var(--muted);flex:none}
+  .iconbtn{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:10px;
+    padding:8px 12px;font-size:13px;cursor:pointer}
+  .live{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+  .dot{width:8px;height:8px;border-radius:50%;background:#37c871;box-shadow:0 0 0 3px rgba(55,200,113,.18)}
+  .dot.off{background:#f0902f;box-shadow:0 0 0 3px rgba(240,144,47,.18)}
+  .addbar{display:flex;gap:8px;align-items:center;padding:0 18px 8px;flex-wrap:wrap}
+  .addbar input{padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);
+    color:var(--text);font-size:13.5px;min-width:240px}
+  .addbar .hint{color:var(--muted);font-size:12px}
+  main{padding:6px 18px 40px;display:grid;gap:16px;
+    grid-template-columns:repeat(auto-fill,minmax(320px,1fr));align-items:start}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);
+    overflow:hidden;display:flex;flex-direction:column}
+  .card .hd{padding:14px 15px 12px;border-bottom:1px solid var(--line)}
+  .card .top{display:flex;align-items:center;gap:8px}
+  .grp{font-size:11px;color:var(--accent);background:var(--accent-soft);padding:2px 8px;border-radius:999px;font-weight:600}
+  .grptmp{color:#f0902f;background:#fff3e6}
+  .cname{font-size:16px;font-weight:700;margin:0}
+  .path{font-size:11.5px;color:var(--muted);margin-top:4px;word-break:break-all;line-height:1.4}
+  .open{display:inline-flex;align-items:center;gap:5px;margin-top:10px;font-size:12.5px;font-weight:600;
+    color:var(--accent);text-decoration:none;background:var(--accent-soft);padding:6px 10px;border-radius:8px}
+  .open svg{width:14px;height:14px;fill:var(--accent)}
+  .cnt{color:var(--muted);font-size:12px;font-weight:500;margin-left:auto}
+  ul{list-style:none;margin:0;padding:6px 8px 10px;overflow:auto;max-height:340px}
+  li a{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:9px;text-decoration:none;
+    color:var(--text);font-size:13.5px}
+  li a:hover{background:var(--chip)}
+  li .ic{width:16px;height:16px;flex:none}
+  li .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  li .mt{color:var(--muted);font-size:11.5px;flex:none;font-variant-numeric:tabular-nums}
+  .empty{color:var(--muted);font-size:13px;padding:18px;text-align:center}
+  .foot{color:var(--muted);font-size:11.5px;text-align:center;padding:0 0 26px}
+  @media(max-width:640px){
+    main{grid-template-columns:1fr;padding:6px 12px 36px}
+    header{padding:16px 14px 10px}
+    .search{min-width:0;flex:1}
+    .addbar input{flex:1}
+    ul{max-height:none}
+  }
+</style>
+</head>
+<body data-theme="light">
+<header>
+  <div>
+    <h1>文件夹入口工作台 · 实时版</h1>
+    <div class="sub">常驻服务实时列目录 · <span id="gen"></span></div>
+  </div>
+  <div class="spacer"></div>
+  <span class="live" id="live"><span class="dot"></span>实时</span>
+  <button class="iconbtn" id="refresh">刷新</button>
+  <label class="search">
+    <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 5 1.5-1.5-5-5zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14z"/></svg>
+    <input id="q" placeholder="筛选入口 / 文件…" autocomplete="off">
+  </label>
+  <button class="iconbtn" id="theme">深色</button>
+</header>
+<div class="addbar">
+  <input id="ap" placeholder="粘贴任意绝对路径，如 F:\obsidianTemp\maopao\wiki">
+  <button class="iconbtn" id="addtmp">加临时入口</button>
+  <span class="hint">临时入口仅本机浏览器记住（localStorage），点开跳资源管理器；想固化进配置点“保存到配置”</span>
+  <button class="iconbtn" id="savecfg" style="display:none">保存到配置</button>
+</div>
+<main id="cards"></main>
+<div class="foot">localhost 实时版 · 与 file:// 版并存 · 关闭服务窗口即停止</div>
+<script>
+const FOLDER_SVG = '<svg class="ic" viewBox="0 0 24 24" fill="var(--folder)"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/></svg>';
+const FILE_SVG = '<svg class="ic" viewBox="0 0 24 24" fill="var(--file)"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm0 2 4 4h-4V4z"/></svg>';
+const OPEN_SVG = '<svg viewBox="0 0 24 24"><path d="M19 19H5V5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7h-2v7zM14 3v2h3.59l-9.3 9.29 1.42 1.42L19 6.41V10h2V3h-7z"/></svg>';
+function esc(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
+let DATA = [];                 // 服务端实时扫描结果
+let TMP = [];                  // 页面内临时加的入口（localStorage）
+try { TMP = JSON.parse(localStorage.getItem('fl_tmp')||'[]'); } catch(e){ TMP = []; }
+
+function tmpLink(p){ return 'file:///' + p.replace(/\\/g,'/'); }
+
+function card(e){
+  const d=document.createElement('div'); d.className='card';
+  const grp = e.group ? '<span class="grp'+(e.tmp?' grptmp':'')+'">'+esc(e.group)+'</span>' : '';
+  let items='';
+  if(e.tmp && (!e.children || !e.children.length)){
+    items='<div class="empty">临时入口 · 等待扫描或路径不可访问</div>';
+  } else if(!e.children || !e.children.length){
+    items='<div class="empty">（空 / 无访问权限）</div>';
+  } else {
+    items='<ul>'+e.children.map(c=>
+      '<li><a href="'+esc(c.link)+'" rel="noopener"'+(c.link.startsWith('file:')?' title="点击在资源管理器中打开"':'')+'>'+
+      (c.is_dir?FOLDER_SVG:FILE_SVG)+
+      '<span class="nm">'+esc(c.name)+'</span>'+
+      '<span class="mt">'+esc(c.mtime)+'</span></a></li>').join('')+'</ul>';
+  }
+  d.innerHTML =
+    '<div class="hd"><div class="top">'+grp+'<p class="cname">'+esc(e.name)+'</p>'+
+    '<span class="cnt">'+ (e.tmp?((e.children&&e.children.length)?e.children.length+' 项（临时）':'临时'):e.count+' 项') +'</span></div>'+
+    '<div class="path">'+esc(e.path)+'</div>'+
+    '<a class="open" href="'+esc(e.link)+'" rel="noopener"'+(e.link.startsWith('file:')?' title="点击在资源管理器中打开"':'')+'>'+OPEN_SVG+'打开</a></div>'+
+    items;
+  return d;
+}
+
+function render(f){
+  f=(f||'').toLowerCase();
+  const wrap=document.getElementById('cards'); wrap.innerHTML='';
+  let shown=0;
+  const all = DATA.concat(TMP);
+  all.forEach(e=>{
+    const hitEntry = !f || e.name.toLowerCase().includes(f) || (e.group||'').toLowerCase().includes(f);
+    const kids = f ? (e.children||[]).filter(c=>c.name.toLowerCase().includes(f)) : (e.children||[]);
+    if(!hitEntry && !kids.length) return;
+    const ce=Object.assign({},e, {children: hitEntry?(e.children||[]):kids});
+    wrap.appendChild(card(ce)); shown++;
+  });
+  if(!shown) wrap.innerHTML='<div class="empty">没有匹配的入口或文件</div>';
+}
+
+async function load(){
+  try{
+    const r = await fetch('/api/entries');
+    DATA = await r.json();
+    document.getElementById('gen').textContent = '更新于 ' + new Date().toLocaleTimeString();
+    document.getElementById('live').querySelector('.dot').className='dot';
+  }catch(e){
+    document.getElementById('live').querySelector('.dot').className='dot off';
+    document.getElementById('gen').textContent = '服务未连接（双击 启动.cmd）';
+  }
+  render(document.getElementById('q').value);
+}
+
+document.getElementById('q').addEventListener('input',ev=>render(ev.target.value));
+document.getElementById('refresh').addEventListener('click',load);
+// 智能打开：file:// 走 /api/open（服务端 python subprocess 拉 explorer.exe 弹资源管理器，
+//          绕过浏览器禁止 JS 拉本地程序的限制；路径白名单限定为 entries.json 入口之下）；
+//           obsidian:// 走 window.open（自定义协议需要新窗口触发系统询问）
+function fileUriToPath(uri){
+  // file:///F:/mediaTemp/foo  ->  F:\mediaTemp\foo
+  if(!uri.startsWith('file:')) return '';
+  let p = uri.replace(/^file:\/{2,3}/, '');
+  try { p = decodeURIComponent(p); } catch(e) {}
+  if(/^\/[A-Za-z]:/.test(p)) p = p.slice(1);   // /F:/  ->  F:/
+  return p.replace(/\//g, '\\');
+}
+document.getElementById('cards').addEventListener('click',ev=>{
+  const a = ev.target.closest('a[href]');
+  if(!a) return;
+  const href = a.getAttribute('href');
+  if(!href || href.startsWith('#')) return;
+  if(href.startsWith('file:')){
+    ev.preventDefault();
+    // 库内/库外/临时入口统一走 /api/open（服务端拉 explorer.exe 弹资源管理器）；
+    // 临时入口已在 addtmp/rescanTmp 时通过 POST /api/allow 注册进进程内白名单
+    const localPath = fileUriToPath(href);
+    if(!localPath){ alert('无法解析路径：'+href); return; }
+    fetch('/api/open?path=' + encodeURIComponent(localPath))
+      .then(r=>r.json().then(j=>({ok:r.ok,j})))
+      .then(({ok,j})=>{ if(!ok || !j.ok) alert('打开失败：'+((j && j.error) || '未知错误')); })
+      .catch(e=>{ alert('打开失败：'+e); });
+  } else if(href.startsWith('obsidian:')){
+    ev.preventDefault();
+    window.open(href, '_blank', 'noopener');
+  }
+});
+// 自动轮询：每 4 秒静默刷新（实时反映目录变化）
+setInterval(load, 4000);
+
+const tb=document.getElementById('theme');
+const saved=localStorage.getItem('fl_theme'); if(saved) document.body.setAttribute('data-theme',saved);
+function sync(){tb.textContent=document.body.getAttribute('data-theme')==='dark'?'浅色':'深色';}
+sync();
+tb.addEventListener('click',()=>{const cur=document.body.getAttribute('data-theme');
+  const nx=cur==='dark'?'light':'dark';document.body.setAttribute('data-theme',nx);
+  localStorage.setItem('fl_theme',nx);sync();});
+
+// 临时加入口（前端内存 + localStorage，不写服务端）
+// 加完后立即调 /api/scan 把真实 children 拉过来，这样临时入口也能列出文件
+async function allowTmp(item){
+  // 注册临时入口路径进服务端进程内白名单（不落盘），使其 /api/open 能弹资源管理器
+  try{
+    await fetch('/api/allow',{method:'POST',headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({path: item.path})});
+  }catch(e){ console.warn('allow failed:', e); }
+}
+async function rescanTmp(item){
+  await allowTmp(item);
+  try{
+    const r = await fetch('/api/scan?path=' + encodeURIComponent(item.path));
+    if(r.ok){
+      item.children = await r.json();
+      localStorage.setItem('fl_tmp', JSON.stringify(TMP));
+      render(document.getElementById('q').value);
+    }
+  }catch(e){ console.warn('scan failed:', e); }
+}
+document.getElementById('addtmp').addEventListener('click',()=>{
+  const p=document.getElementById('ap').value.trim();
+  if(!p){ alert('请先粘贴一个绝对路径'); return; }
+  const name=p.split(/[\\/]/).filter(Boolean).pop() || p;
+  const item = {name:name, path:p, group:'临时', tmp:true, link:tmpLink(p), children:[]};
+  TMP.push(item);
+  localStorage.setItem('fl_tmp', JSON.stringify(TMP));
+  document.getElementById('ap').value='';
+  document.getElementById('savecfg').style.display = TMP.length? 'inline-block':'none';
+  render(document.getElementById('q').value);
+  rescanTmp(item);  // 异步拉真实子项，不阻塞 UI
+});
+// 页面启动时：给所有 children 为空的 TMP 补一次扫描（刷新后 localStorage 恢复的项还没扫过）
+window.addEventListener('DOMContentLoaded',()=>{ TMP.forEach(t=>{ if(!t.children||!t.children.length) rescanTmp(t); }); });
+
+// 保存到配置（写入上级 entries.json，服务端下次即包含并实时扫描）
+document.getElementById('savecfg').addEventListener('click',async()=>{
+  if(!TMP.length) return;
+  if(!confirm('将把 '+TMP.length+' 个临时入口写入 entries.json（两版共用配置都会生效）？')) return;
+  try{
+    const r = await fetch('/api/add_entry',{method:'POST',headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({entries: TMP.map(t=>({name:t.name,path:t.path,group:t.group}))})});
+    const j = await r.json();
+    if(j.ok){ TMP=[]; localStorage.setItem('fl_tmp','[]'); document.getElementById('savecfg').style.display='none'; await load(); alert('已保存到配置'); }
+    else alert('保存失败：'+(j.error||''));
+  }catch(e){ alert('保存失败：'+e); }
+});
+
+load();
+</script>
+</body>
+</html>

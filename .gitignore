@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# 虚拟环境（本项目当前零依赖，如未来引入第三方包再启用）
+.venv/
+venv/
+
+# 日志
+*.log
+
+# 编辑器 / 系统
+.DS_Store
+Thumbs.db

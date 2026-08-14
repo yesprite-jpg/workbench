@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<!-- 本工作台通过 folder-launcher 生成器（本地静态方案）构建：配置+扫描+烤出单文件，运行时零本机 IO -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>文件夹入口工作台</title>
+<style>
+  :root{
+    --bg:#f5f6f8; --panel:#ffffff; --text:#1f2430; --muted:#8a93a6;
+    --line:#e6e9f0; --accent:#4f7cff; --accent-soft:#eaf0ff;
+    --chip:#eef1f6; --folder:#f6b73c; --file:#7d8aa5; --shadow:0 1px 3px rgba(20,30,60,.08);
+  }
+  [data-theme="dark"]{
+    --bg:#16181d; --panel:#1f2229; --text:#e6e9ef; --muted:#8b93a4;
+    --line:#2c3039; --accent:#6b95ff; --accent-soft:#232b40;
+    --chip:#262b35; --folder:#f6b73c; --file:#9aa6bd; --shadow:0 1px 3px rgba(0,0,0,.4);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg);color:var(--text);-webkit-text-size-adjust:100%}
+  header{padding:20px 22px 14px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.3px}
+  .sub{color:var(--muted);font-size:12.5px;margin-top:2px}
+  .spacer{flex:1}
+  .search{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);
+    border-radius:10px;padding:8px 12px;min-width:220px}
+  .search input{border:0;outline:0;background:transparent;color:var(--text);font-size:15px;width:100%}
+  .search svg{width:16px;height:16px;fill:var(--muted);flex:none}
+  .iconbtn{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:10px;
+    padding:8px 12px;font-size:13px;cursor:pointer}
+  main{padding:6px 18px 40px;display:grid;gap:16px;
+    grid-template-columns:repeat(auto-fill,minmax(320px,1fr));align-items:start}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);
+    overflow:hidden;display:flex;flex-direction:column}
+  .card .hd{padding:14px 15px 12px;border-bottom:1px solid var(--line)}
+  .card .top{display:flex;align-items:center;gap:8px}
+  .grp{font-size:11px;color:var(--accent);background:var(--accent-soft);padding:2px 8px;border-radius:999px;font-weight:600}
+  .cname{font-size:16px;font-weight:700;margin:0}
+  .path{font-size:11.5px;color:var(--muted);margin-top:4px;word-break:break-all;line-height:1.4}
+  .open{display:inline-flex;align-items:center;gap:5px;margin-top:10px;font-size:12.5px;font-weight:600;
+    color:var(--accent);text-decoration:none;background:var(--accent-soft);padding:6px 10px;border-radius:8px}
+  .open svg{width:14px;height:14px;fill:var(--accent)}
+  .cnt{color:var(--muted);font-size:12px;font-weight:500;margin-left:auto}
+  ul{list-style:none;margin:0;padding:6px 8px 10px;overflow:auto;max-height:340px}
+  li a{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:9px;text-decoration:none;
+    color:var(--text);font-size:13.5px}
+  li a:hover{background:var(--chip)}
+  li .ic{width:16px;height:16px;flex:none}
+  li .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  li .mt{color:var(--muted);font-size:11.5px;flex:none;font-variant-numeric:tabular-nums}
+  .empty{color:var(--muted);font-size:13px;padding:18px;text-align:center}
+  .foot{color:var(--muted);font-size:11.5px;text-align:center;padding:0 0 26px}
+  @media(max-width:640px){
+    main{grid-template-columns:1fr;padding:6px 12px 36px}
+    header{padding:16px 14px 10px}
+    .search{min-width:0;flex:1}
+    ul{max-height:none}
+  }
+</style>
+</head>
+<body data-theme="light">
+<header>
+  <div>
+    <h1>文件夹入口工作台</h1>
+    <div class="sub">一屏直达高频文件夹 · 生成于 2026-08-14 11:44</div>
+  </div>
+  <div class="spacer"></div>
+  <label class="search">
+    <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 5 1.5-1.5-5-5zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14z"/></svg>
+    <input id="q" placeholder="筛选入口 / 文件…" autocomplete="off">
+  </label>
+  <button class="iconbtn" id="theme">深色</button>
+</header>
+<main id="cards"></main>
+<div class="foot">本地单文件 · 运行时零本机 IO · 改 entries.json 后重跑 <code>python generate_launcher.py</code> 刷新</div>
+<script>
+const DATA = [{"name": "待办 raw/todo", "group": "每日必看", "path": "F:\\obsidianTemp\\maopao\\raw\\todo", "link": "obsidian://open?vault=591434a8850cbbb0&file=raw%2Ftodo%2F%E5%B8%B8%E7%94%A8%E5%A4%87%E5%BF%98%E5%BD%95", "count": 13, "children": [{"name": "备份文件", "is_dir": true, "mtime": "2026-07-26 11:08", "link": "obsidian://open?vault=591434a8850cbbb0&file=raw%2Ftodo%2F%E5%A4%87%E4%BB%BD%E6%96%87%E4%BB%B6%2FtodoCanvas%E6%94%B9%E5%90%8D%E8%AE%B0%E5%BD%95"}, {"name": "常用备忘录.md", "is_dir": false, "mtime": "2026-08-01 11:17", "link": "obsidian://open?vault=591434a8850cbbb0&file=raw%2Ftodo%2F%E5%B8%B8%E7%94%A8%E5%A4%87%E5%BF%98%E5%BD%95"}, {"name": "文件监测面板.md", "is_dir": false, "mtime": "2026-07-29 10:39", "link": "obsidian://open?vault=591434a8850cbbb0&file=raw%2Ftodo%2F%E6%96%87%E4%BB%B6%E7%9B%91%E6%B5%8B%E9%9D%A2%E6%9D%BF"}, {"name": "todo.canvas", "is_dir": false, "mtime": "2026-07-28 09:40", "link": "obsidian://open?vault=591434a8850cbbb0&file=raw%2Ftodo%2Ftodo.canvas"}, {"name": "常用命令.md", "is_dir": false, "mtime": "2026-07-27 23:26", "link": "obsidian://open?vault=591434a8850cbbb0&file=raw%2Ftodo%2F%E5%B8%B8%E7%94%A8%E5%91%BD%E4%BB%A4"}, {"name": "0706-0711.md", "is_dir": false, "mtime": "2026-07-26 11:14", "link": "obsidian://open?vault=591434a8850cbbb0&file=raw%2Ftodo%2F0706-0711"}, {"name": "0612-0619.md", "is_dir": false, "mtime": "2026-07-26 11:08", "link": "obsidian://open?vault=591434a8850cbbb0&file=raw%2Ftodo%2F0612-0619"}, {"name": "0615-0621.md", "is_dir": false, "mtime": "2026-07-26 11:08", "link": "obsidian://open?vault=591434a8850cbbb0&file=raw%2Ftodo%2F0615-0621"}, {"name": "0622-0628.md", "is_dir": false, "mtime": "2026-07-26 11:08", "link": "obsidian://open?vault=591434a8850cbbb0&file=raw%2Ftodo%2F0622-0628"}, {"name": "0629-0705.md", "is_dir": false, "mtime": "2026-07-26 11:08", "link": "obsidian://open?vault=591434a8850cbbb0&file=raw%2Ftodo%2F0629-0705"}, {"name": "0713-0717.md", "is_dir": false, "mtime": "2026-07-26 11:08", "link": "obsidian://open?vault=591434a8850cbbb0&file=raw%2Ftodo%2F0713-0717"}, {"name": "Eagle-跳转.md", "is_dir": false, "mtime": "2026-07-26 11:08", "link": "obsidian://open?vault=591434a8850cbbb0&file=raw%2Ftodo%2FEagle-%E8%B7%B3%E8%BD%AC"}, {"name": "阅读进度.md", "is_dir": false, "mtime": "2026-07-26 11:03", "link": "obsidian://open?vault=591434a8850cbbb0&file=raw%2Ftodo%2F%E9%98%85%E8%AF%BB%E8%BF%9B%E5%BA%A6"}]}, {"name": "收件箱 raw/inbox", "group": "每日必看", "path": "F:\\obsidianTemp\\maopao\\raw\\inbox", "link": "obsidian://open?vault=591434a8850cbbb0&file=raw%2Finbox%2F%E5%A4%B1%E6%95%88%E9%93%BE%E6%8E%A5%E6%A3%80%E6%9F%A5%2F20260813-2345_%E5%A4%B1%E6%95%88%E9%93%BE%E6%8E%A5%E5%88%86%E6%9E%90%2F20260813-2345_%E5%88%86%E6%9E%90%E6%91%98%E8%A6%81", "count": 22, "children": [{"name": "失效链接检查", "is_dir": true, "mtime": "2026-08-14 10:39", "link": "obsidian://open?vault=591434a8850cbbb0&file=raw%2Finbox%2F%E5%A4%B1%E6%95%88%E9%93%BE%E6%8E%A5%E6%A3%80%E6%9F%A5%2F20260813-2345_%E5%A4%B1%E6%95%88%E9%93%BE%E6%8E%A5%E5%88%86%E6%9E%90%2F20260813-2345_%E5%88%86%E6%9E%90%E6%91%98%E8%A6%81"}, {"name": "PDF转图片工作流", "is_dir": true, "mtime": "2026-08-13 21:19", "link": "obsidian://open?vault=591434a8850cbbb0&file=raw%2Finbox%2FPDF%E8%BD%AC%E5%9B%BE%E7%89%87%E5%B7%A5%E4%BD%9C%E6%B5%81%2FPDF%E8%BD%AC%E5%9B%BE%E7%89%87_%E6%93%8D%E4%BD%9C%E7%AC%94%E8%AE%B0"}, {"name": "老白课", "is_dir": true, "mtime": "2026-08-12 00:53", "link": "obsidian://open?vault=591434a8850cbbb0&file=raw%2Finbox%2F%E8%80%81%E7%99%BD%E8%AF%BE%2Fweek5%2F%E8%AF%BE%E5%A0%82%E7%9B%B4%E6%92%AD%2F%E7%AC%94%E8%AE%B0-week5%E8%AF%BE%E5%A0%82%E7%9B%B4%E6%92%AD-2026-08-08-135727"}, {"name": "调研及剪藏", "is_dir": true, "mtime": "2026-08-07 23:45", "link": "obsidian://open?vault=591434a8850cbbb0&file=raw%2Finbox%2F%E8%B0%83%E7%A0%94%E5%8F%8A%E5%89%AA%E8%97%8F%2FGit_LFS%E6%8C%87%E9%92%88%E6%96%87%E4%BB%B6%E6%9C%BA%E5%88%B6"}, {"name": "笔记", "is_dir": true, "mtime": "2026-08-07 23:43", "link": "obsidian://open?vault=591434a8850cbbb0&file=raw%2Finbox%2F%E7%AC%94%E8%AE%B0%2F%E7%AC%94%E8%AE%B0-%E5%86%85%E5%AE%B9-2026-08-07-200619"}, {"name": "问题收集", "is_dir": true, "mtime": "2026-08-02 22:50", "link": "obsidian://open?vault=591434a8850cbbb0&file=raw%2Finbox%2F%E9%97%AE%E9%A2%98%E6%94%B6%E9%9B%86%2F%E7%B4%A2%E5%BC%95%E7%BB%B4%E6%8A%A4-PhaseC%E9%97%AE%E9%A2%98%E6%A0%B9%E5%9B%A0%E4%B8%8E%E6%B5%81%E7%A8%8B%E6%94%B9%E8%BF%9B%E5%BB%BA%E8%AE%AE-2026-08-02"}, {"name": "media-lib", "is_dir": true, "mtime": "2026-08-01 00:42", "link": "file:///F:/obsidianTemp/maopao/raw/inbox/media-lib"}, {"name": "百亿TOKEN俱乐部分享", "is_dir": true, "mtime": "2026-07-25 23:18", "link": "obsidian://open?vault=591434a8850cbbb0&file=raw%2Finbox%2F%E7%99%BE%E4%BA%BFTOKEN%E4%BF%B1%E4%B9%90%E9%83%A8%E5%88%86%E4%BA%AB%2F%E7%99%BE%E4%BA%BFTOKEN%E4%BF%B1%E4%B9%90%E9%83%A8%E7%AC%AC%E4%B8%80%E6%9C%9F%2F%E7%99%BE%E4%BA%BFTOKEN%E4%BF%B1%E4%B9%90%E9%83%A8%E7%AC%AC%E4%B8%80%E6%9C%9F"}, {"name": "eaglePic", "is_dir": true, "mtime": "2026-07-19 21:35", "link": "obsidian://open?vault=591434a8850cbbb0&file=raw%2Finbox%2FeaglePic%2F%E8%84%9A%E6%9C%AC_%E7%94%9F%E6%88%90%E7%B4%A2%E5%BC%95_%E4%B8%BB%E9%A2%98%E8%81%9A%E5%90%88"}, {"name": "笔记-b站直播-2026-08-13-214734.md", "is_dir": false, "mtime": "2026-08-13 22:11", "link": "obsidian://open?vault=591434a8850cbbb0&file=raw%2Finbox%2F%E7%AC%94%E8%AE%B0-b%E7%AB%99%E7%9B%B4%E6%92%AD-2026-08-13-214734"}, {"name": "笔记-抖音夜校-2026-08-13-093704.md", "is_dir": false, "mtime": "2026-08-13 09:41", "link": "obsidian://open?vault=591434a8850cbbb0&file=raw%2Finbox%2F%E7%AC%94%E8%AE%B0-%E6%8A%96%E9%9F%B3%E5%A4%9C%E6%A0%A1-2026-08-13-093704"}, {"name": "AnySearch：这个Agent搜索Skill厉害在哪里.md", "is_dir": false, "mtime": "2026-08-12 21:00", "link": "obsidian://open?vault=591434a8850cbbb0&file=raw%2Finbox%2FAnySearch%EF%BC%9A%E8%BF%99%E4%B8%AAAgent%E6%90%9C%E7%B4%A2Skill%E5%8E%89%E5%AE%B3%E5%9C%A8%E5%93%AA%E9%87%8C"}, {"name": "腾讯开源Agent记忆神器火了，冲上GitHub趋势榜第一！.md", "is_dir": false, "mtime": "2026-08-12 15:09", "link": "obsidian://open?vault=591434a8850cbbb0&file=raw%2Finbox%2F%E8%85%BE%E8%AE%AF%E5%BC%80%E6%BA%90Agent%E8%AE%B0%E5%BF%86%E7%A5%9E%E5%99%A8%E7%81%AB%E4%BA%86%EF%BC%8C%E5%86%B2%E4%B8%8AGitHub%E8%B6%8B%E5%8A%BF%E6%A6%9C%E7%AC%AC%E4%B8%80%EF%BC%81"}, {"name": "腾讯开源Agent记忆神器_真实性核验报告.md", "is_dir": false, "mtime": "2026-08-12 12:10", "link": "obsidian://open?vault=591434a8850cbbb0&file=raw%2Finbox%2F%E8%85%BE%E8%AE%AF%E5%BC%80%E6%BA%90Agent%E8%AE%B0%E5%BF%86%E7%A5%9E%E5%99%A8_%E7%9C%9F%E5%AE%9E%E6%80%A7%E6%A0%B8%E9%AA%8C%E6%8A%A5%E5%91%8A"}, {"name": "ELTORO-Studio-DemoReel画面分析_2026-08-12.md", "is_dir": false, "mtime": "2026-08-12 01:06", "link": "obsidian://open?vault=591434a8850cbbb0&file=raw%2Finbox%2FELTORO-Studio-DemoReel%E7%94%BB%E9%9D%A2%E5%88%86%E6%9E%90_2026-08-12"}, {"name": "反霸凌公益动画视频分析_2026-08-12.md", "is_dir": false, "mtime": "2026-08-12 00:55", "link": "obsidian://open?vault=591434a8850cbbb0&file=raw%2Finbox%2F%E5%8F%8D%E9%9C%B8%E5%87%8C%E5%85%AC%E7%9B%8A%E5%8A%A8%E7%94%BB%E8%A7%86%E9%A2%91%E5%88%86%E6%9E%90_2026-08-12"}, {"name": "claude-video：给Claude装上一双看视频的眼睛.md", "is_dir": false, "mtime": "2026-08-12 00:53", "link": "obsidian://open?vault=591434a8850cbbb0&file=raw%2Finbox%2Fclaude-video%EF%BC%9A%E7%BB%99Claude%E8%A3%85%E4%B8%8A%E4%B8%80%E5%8F%8C%E7%9C%8B%E8%A7%86%E9%A2%91%E7%9A%84%E7%9C%BC%E7%9D%9B"}, {"name": "claude-video-用户反馈汇总.md", "is_dir": false, "mtime": "2026-08-11 23:56", "link": "obsidian://open?vault=591434a8850cbbb0&file=raw%2Finbox%2Fclaude-video-%E7%94%A8%E6%88%B7%E5%8F%8D%E9%A6%88%E6%B1%87%E6%80%BB"}, {"name": "claude-video-真实性验证报告.md", "is_dir": false, "mtime": "2026-08-11 23:33", "link": "obsidian://open?vault=591434a8850cbbb0&file=raw%2Finbox%2Fclaude-video-%E7%9C%9F%E5%AE%9E%E6%80%A7%E9%AA%8C%E8%AF%81%E6%8A%A5%E5%91%8A"}, {"name": "status-ledger-method.md", "is_dir": false, "mtime": "2026-08-09 22:27", "link": "obsidian://open?vault=591434a8850cbbb0&file=raw%2Finbox%2Fstatus-ledger-method"}, {"name": "superpowers-lesson-2-3.md", "is_dir": false, "mtime": "2026-08-09 22:20", "link": "obsidian://open?vault=591434a8850cbbb0&file=raw%2Finbox%2Fsuperpowers-lesson-2-3"}, {"name": "inbox.base", "is_dir": false, "mtime": "2026-07-30 22:51", "link": "obsidian://open?vault=591434a8850cbbb0&file=raw%2Finbox%2Finbox.base"}]}, {"name": "媒体库 mediaTemp", "group": "外接目录", "path": "F:\\mediaTemp", "link": "file:///F:/mediaTemp", "count": 23, "children": [{"name": "老白的故事课剧作理论与实战应用", "is_dir": true, "mtime": "2026-08-13 22:04", "link": "file:///F:/mediaTemp/%E8%80%81%E7%99%BD%E7%9A%84%E6%95%85%E4%BA%8B%E8%AF%BE%E5%89%A7%E4%BD%9C%E7%90%86%E8%AE%BA%E4%B8%8E%E5%AE%9E%E6%88%98%E5%BA%94%E7%94%A8"}, {"name": "抖音夜校", "is_dir": true, "mtime": "2026-08-13 09:45", "link": "file:///F:/mediaTemp/%E6%8A%96%E9%9F%B3%E5%A4%9C%E6%A0%A1"}, {"name": "watch-work", "is_dir": true, "mtime": "2026-08-12 01:01", "link": "file:///F:/mediaTemp/watch-work"}, {"name": "训练营", "is_dir": true, "mtime": "2026-08-08 23:57", "link": "file:///F:/mediaTemp/%E8%AE%AD%E7%BB%83%E8%90%A5"}, {"name": "FDE", "is_dir": true, "mtime": "2026-08-01 21:38", "link": "file:///F:/mediaTemp/FDE"}, {"name": "游戏动画表演", "is_dir": true, "mtime": "2026-07-29 23:14", "link": "file:///F:/mediaTemp/%E6%B8%B8%E6%88%8F%E5%8A%A8%E7%94%BB%E8%A1%A8%E6%BC%94"}, {"name": "jjd", "is_dir": true, "mtime": "2026-07-19 18:24", "link": "file:///F:/mediaTemp/jjd"}, {"name": "eagle_analysis", "is_dir": true, "mtime": "2026-07-19 16:53", "link": "file:///F:/mediaTemp/eagle_analysis"}, {"name": "ai产品经理", "is_dir": true, "mtime": "2026-07-15 23:32", "link": "file:///F:/mediaTemp/ai%E4%BA%A7%E5%93%81%E7%BB%8F%E7%90%86"}, {"name": "赛博对话EP502人_20260712182721", "is_dir": true, "mtime": "2026-07-15 22:09", "link": "file:///F:/mediaTemp/%E8%B5%9B%E5%8D%9A%E5%AF%B9%E8%AF%9DEP502%E4%BA%BA_20260712182721"}, {"name": "behancedownload", "is_dir": true, "mtime": "2026-07-12 18:35", "link": "file:///F:/mediaTemp/behancedownload"}, {"name": "resdownloadTemp", "is_dir": true, "mtime": "2026-07-06 10:58", "link": "file:///F:/mediaTemp/resdownloadTemp"}, {"name": "807.用户体验（UX）设计基础", "is_dir": true, "mtime": "2026-06-30 15:15", "link": "file:///F:/mediaTemp/807.%E7%94%A8%E6%88%B7%E4%BD%93%E9%AA%8C%EF%BC%88UX%EF%BC%89%E8%AE%BE%E8%AE%A1%E5%9F%BA%E7%A1%80"}, {"name": "老白分镜课实战基础班第1期", "is_dir": true, "mtime": "2026-06-28 00:24", "link": "file:///F:/mediaTemp/%E8%80%81%E7%99%BD%E5%88%86%E9%95%9C%E8%AF%BE%E5%AE%9E%E6%88%98%E5%9F%BA%E7%A1%80%E7%8F%AD%E7%AC%AC1%E6%9C%9F"}, {"name": "eagle", "is_dir": true, "mtime": "2026-06-26 20:35", "link": "file:///F:/mediaTemp/eagle"}, {"name": "孙晓迪广告", "is_dir": true, "mtime": "2026-06-24 11:45", "link": "file:///F:/mediaTemp/%E5%AD%99%E6%99%93%E8%BF%AA%E5%B9%BF%E5%91%8A"}, {"name": "动作设计", "is_dir": true, "mtime": "2026-06-10 14:37", "link": "file:///F:/mediaTemp/%E5%8A%A8%E4%BD%9C%E8%AE%BE%E8%AE%A1"}, {"name": "433-蔡梦熙AIGC全方位课", "is_dir": true, "mtime": "2026-06-03 22:59", "link": "file:///F:/mediaTemp/433-%E8%94%A1%E6%A2%A6%E7%86%99AIGC%E5%85%A8%E6%96%B9%E4%BD%8D%E8%AF%BE"}, {"name": "10、明星带你看懂演技", "is_dir": true, "mtime": "2026-06-03 01:08", "link": "file:///F:/mediaTemp/10%E3%80%81%E6%98%8E%E6%98%9F%E5%B8%A6%E4%BD%A0%E7%9C%8B%E6%87%82%E6%BC%94%E6%8A%80"}, {"name": "杨超教你用导演思维看电影（完结）", "is_dir": true, "mtime": "2026-05-29 12:22", "link": "file:///F:/mediaTemp/%E6%9D%A8%E8%B6%85%E6%95%99%E4%BD%A0%E7%94%A8%E5%AF%BC%E6%BC%94%E6%80%9D%E7%BB%B4%E7%9C%8B%E7%94%B5%E5%BD%B1%EF%BC%88%E5%AE%8C%E7%BB%93%EF%BC%89"}, {"name": "老白的分镜实战入门——用画面讲故事", "is_dir": true, "mtime": "2026-05-20 10:46", "link": "file:///F:/mediaTemp/%E8%80%81%E7%99%BD%E7%9A%84%E5%88%86%E9%95%9C%E5%AE%9E%E6%88%98%E5%85%A5%E9%97%A8%E2%80%94%E2%80%94%E7%94%A8%E7%94%BB%E9%9D%A2%E8%AE%B2%E6%95%85%E4%BA%8B"}, {"name": "风格稿", "is_dir": true, "mtime": "2026-05-05 22:22", "link": "file:///F:/mediaTemp/%E9%A3%8E%E6%A0%BC%E7%A8%BF"}, {"name": "春哥", "is_dir": true, "mtime": "2025-12-29 23:28", "link": "file:///F:/mediaTemp/%E6%98%A5%E5%93%A5"}]}];
+const FOLDER_SVG = '<svg class="ic" viewBox="0 0 24 24" fill="var(--folder)"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/></svg>';
+const FILE_SVG = '<svg class="ic" viewBox="0 0 24 24" fill="var(--file)"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm0 2 4 4h-4V4z"/></svg>';
+const OPEN_SVG = '<svg viewBox="0 0 24 24"><path d="M19 19H5V5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7h-2v7zM14 3v2h3.59l-9.3 9.29 1.42 1.42L19 6.41V10h2V3h-7z"/></svg>';
+function esc(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function card(e){
+  const d=document.createElement('div'); d.className='card';
+  const grp = e.group ? '<span class="grp">'+esc(e.group)+'</span>' : '';
+  let items='';
+  if(!e.children.length){ items='<div class="empty">（空 / 无访问权限）</div>'; }
+  else { items='<ul>'+e.children.map(c=>
+    '<li><a href="'+esc(c.link)+'" target="_blank" rel="noopener">'+
+    (c.is_dir?FOLDER_SVG:FILE_SVG)+
+    '<span class="nm">'+esc(c.name)+'</span>'+
+    '<span class="mt">'+esc(c.mtime)+'</span></a></li>').join('')+'</ul>'; }
+  d.innerHTML =
+    '<div class="hd"><div class="top">'+grp+'<p class="cname">'+esc(e.name)+'</p>'+
+    '<span class="cnt">'+e.count+' 项</span></div>'+
+    '<div class="path">'+esc(e.path)+'</div>'+
+    '<a class="open" href="'+esc(e.link)+'" target="_blank" rel="noopener">'+OPEN_SVG+'打开</a></div>'+
+    items;
+  return d;
+}
+function render(f){
+  f=(f||'').toLowerCase();
+  const wrap=document.getElementById('cards'); wrap.innerHTML='';
+  let shown=0;
+  DATA.forEach(e=>{
+    const hitEntry = !f || e.name.toLowerCase().includes(f) || (e.group||'').toLowerCase().includes(f);
+    const kids = f ? e.children.filter(c=>c.name.toLowerCase().includes(f)) : e.children;
+    if(!hitEntry && !kids.length) return;
+    const ce=Object.assign({},e, {children: hitEntry?e.children:kids});
+    wrap.appendChild(card(ce)); shown++;
+  });
+  if(!shown) wrap.innerHTML='<div class="empty">没有匹配的入口或文件</div>';
+}
+document.getElementById('q').addEventListener('input',ev=>render(ev.target.value));
+const tb=document.getElementById('theme');
+const saved=localStorage.getItem('fl_theme'); if(saved) document.body.setAttribute('data-theme',saved);
+function sync(){tb.textContent=document.body.getAttribute('data-theme')==='dark'?'浅色':'深色';}
+sync();
+tb.addEventListener('click',()=>{const cur=document.body.getAttribute('data-theme');
+  const nx=cur==='dark'?'light':'dark';document.body.setAttribute('data-theme',nx);
+  localStorage.setItem('fl_theme',nx);sync();});
+render('');
+</script>
+</body>
+</html>
