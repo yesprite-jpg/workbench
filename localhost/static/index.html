@@ -1,253 +1,496 @@
 <!DOCTYPE html>
-<!-- folder-launcher localhost 版：常驻服务实时列目录；智能跳转同 file:// 版 -->
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>文件夹入口工作台 · 实时版</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>工作台</title>
 <style>
   :root{
-    --bg:#f5f6f8; --panel:#ffffff; --text:#1f2430; --muted:#8a93a6;
-    --line:#e6e9f0; --accent:#4f7cff; --accent-soft:#eaf0ff;
-    --chip:#eef1f6; --folder:#f6b73c; --file:#7d8aa5; --shadow:0 1px 3px rgba(20,30,60,.08);
+    --bg:#000000; --surface:#0a0a0a; --text:#ffffff; --muted:#666666;
+    --muted-light:#888888; --hairline:#333333; --hairline-hover:#555555;
+    --primary:#4285f4; --radius:2px; --hairline-soft:#222222;
   }
-  [data-theme="dark"]{
-    --bg:#16181d; --panel:#1f2229; --text:#e6e9ef; --muted:#8b93a4;
-    --line:#2c3039; --accent:#6b95ff; --accent-soft:#232b40;
-    --chip:#262b35; --folder:#f6b73c; --file:#9aa6bd; --shadow:0 1px 3px rgba(0,0,0,.4);
+  [data-theme="light"]{
+    --bg:#ffffff; --surface:#fafafa; --text:#000000; --muted:#999999;
+    --muted-light:#666666; --hairline:#e0e0e0; --hairline-hover:#cccccc;
+    --primary:#1967d2; --hairline-soft:#e0e0e0;
   }
-  *{box-sizing:border-box}
-  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;
-    background:var(--bg);color:var(--text);-webkit-text-size-adjust:100%}
-  header{padding:20px 22px 14px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-  h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.3px}
-  .sub{color:var(--muted);font-size:12.5px;margin-top:2px}
-  .spacer{flex:1}
-  .search{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);
-    border-radius:10px;padding:8px 12px;min-width:220px}
-  .search input{border:0;outline:0;background:transparent;color:var(--text);font-size:15px;width:100%}
-  .search svg{width:16px;height:16px;fill:var(--muted);flex:none}
-  .iconbtn{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:10px;
-    padding:8px 12px;font-size:13px;cursor:pointer}
-  .live{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
-  .dot{width:8px;height:8px;border-radius:50%;background:#37c871;box-shadow:0 0 0 3px rgba(55,200,113,.18)}
-  .dot.off{background:#f0902f;box-shadow:0 0 0 3px rgba(240,144,47,.18)}
-  .addbar{display:flex;gap:8px;align-items:center;padding:0 18px 8px;flex-wrap:wrap}
-  .addbar input{padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);
-    color:var(--text);font-size:13.5px;min-width:240px}
-  .addbar .hint{color:var(--muted);font-size:12px}
-  main{padding:6px 18px 40px;display:grid;gap:16px;
-    grid-template-columns:repeat(auto-fill,minmax(320px,1fr));align-items:start}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);
-    overflow:hidden;display:flex;flex-direction:column}
-  .card .hd{padding:14px 15px 12px;border-bottom:1px solid var(--line)}
-  .card .top{display:flex;align-items:center;gap:8px}
-  .grp{font-size:11px;color:var(--accent);background:var(--accent-soft);padding:2px 8px;border-radius:999px;font-weight:600}
-  .grptmp{color:#f0902f;background:#fff3e6}
-  .cname{font-size:16px;font-weight:700;margin:0}
-  .path{font-size:11.5px;color:var(--muted);margin-top:4px;word-break:break-all;line-height:1.4}
-  .open{display:inline-flex;align-items:center;gap:5px;margin-top:10px;font-size:12.5px;font-weight:600;
-    color:var(--accent);text-decoration:none;background:var(--accent-soft);padding:6px 10px;border-radius:8px}
-  .open svg{width:14px;height:14px;fill:var(--accent)}
-  .cnt{color:var(--muted);font-size:12px;font-weight:500;margin-left:auto}
-  ul{list-style:none;margin:0;padding:6px 8px 10px;overflow:auto;max-height:340px}
-  li a{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:9px;text-decoration:none;
-    color:var(--text);font-size:13.5px}
-  li a:hover{background:var(--chip)}
-  li .ic{width:16px;height:16px;flex:none}
-  li .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  li .mt{color:var(--muted);font-size:11.5px;flex:none;font-variant-numeric:tabular-nums}
-  .empty{color:var(--muted);font-size:13px;padding:18px;text-align:center}
-  .foot{color:var(--muted);font-size:11.5px;text-align:center;padding:0 0 26px}
-  @media(max-width:640px){
-    main{grid-template-columns:1fr;padding:6px 12px 36px}
-    header{padding:16px 14px 10px}
-    .search{min-width:0;flex:1}
-    .addbar input{flex:1}
-    ul{max-height:none}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;
+    -webkit-font-smoothing:antialiased;
   }
+  ::selection{background:var(--primary);color:#fff}
+  ::-webkit-scrollbar{width:4px;height:4px}
+  ::-webkit-scrollbar-thumb{background:var(--hairline);border-radius:2px}
+  ::-webkit-scrollbar-track{background:transparent}
+  svg{display:block}
+
+  /* ===== 骨架 ===== */
+  .app{display:flex;height:100vh;width:100%;overflow:hidden}
+  .sidebar{
+    width:240px;min-width:240px;height:100vh;padding:32px 24px 20px;
+    border-right:1px solid var(--hairline);display:flex;flex-direction:column;
+  }
+  .brand{font-size:13px;letter-spacing:1px;color:var(--muted-light);margin-bottom:48px}
+  .nav{display:flex;flex-direction:column;gap:12px}
+  .nav-item{
+    position:relative;display:flex;align-items:center;gap:10px;padding:10px 0;
+    font-size:14px;color:var(--muted);cursor:pointer;background:none;border:0;text-align:left;width:100%;
+    font-family:inherit;transition:color .12s;
+  }
+  .nav-item:hover{color:var(--text)}
+  .nav-item svg{width:18px;height:18px;flex:none}
+  .nav-item.active{color:var(--text)}
+  .nav-item.active::before{
+    content:"";position:absolute;left:-24px;top:50%;transform:translateY(-50%);
+    width:1px;height:20px;background:var(--text);
+  }
+  .sidebar-bottom{margin-top:auto}
+  .quick{
+    border:0;border-bottom:1px solid var(--hairline);background:transparent;color:var(--text);
+    font-size:13px;padding:8px 0;width:100%;outline:none;font-family:inherit;
+  }
+  .quick::placeholder{color:var(--muted-light)}
+  .footer{display:flex;justify-content:space-between;align-items:center;margin-top:16px}
+  .footer .local{font-size:11px;color:var(--muted)}
+  .icon-btn{background:none;border:0;color:var(--muted);cursor:pointer;padding:4px;display:flex}
+  .icon-btn:hover{color:var(--text)}
+  .icon-btn svg{width:14px;height:14px}
+
+  /* ===== 主区 ===== */
+  .main{flex:1;overflow-y:auto;padding:48px 56px;transition:padding-right .2s}
+  .main.shifted{padding-right:476px}
+  .block-title{
+    font-size:11px;text-transform:uppercase;letter-spacing:2.5px;color:var(--muted);
+    margin-bottom:12px;
+  }
+  .divider{border:0;border-top:1px solid var(--hairline);margin:48px 0}
+  .eyebrow{font-size:13px;color:var(--muted-light)}
+  .hero-title{font-size:52px;font-weight:500;line-height:1.1;margin:4px 0}
+  .hero-meta{font-size:13px;color:var(--muted)}
+  .hero-path{font-size:12px;color:#444444;margin:8px 0 20px;word-break:break-all}
+  .ghost-btn{
+    border:1px solid var(--hairline);background:transparent;color:var(--text);
+    font-size:13px;padding:8px 20px;border-radius:var(--radius);cursor:pointer;font-family:inherit;
+    transition:border-color .12s;
+  }
+  .ghost-btn:hover{border-color:var(--text)}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;margin-top:16px}
+  .card{
+    position:relative;border:1px solid var(--hairline);border-radius:var(--radius);padding:20px;cursor:pointer;
+    transition:border-color .12s;background:transparent;
+  }
+  .card:hover{border-color:var(--hairline-hover)}
+  .card .c-name{font-size:16px;font-weight:500}
+  .card .c-meta{font-size:13px;color:var(--muted);margin-top:6px}
+  .star{position:absolute;top:14px;right:14px;width:14px;height:14px;color:var(--muted-light);cursor:pointer}
+  .star.on{color:var(--primary)}
+  .card.sm{padding:16px 20px}
+  .card.sm .c-name{font-size:15px}
+  .card.sm .c-meta{font-size:12px}
+  .add-card{
+    border:1px dashed var(--hairline);border-radius:var(--radius);padding:20px;
+    display:flex;align-items:center;justify-content:center;color:var(--muted);cursor:pointer;font-size:13px;
+  }
+  .add-card:hover{border-color:var(--hairline-hover);color:var(--text)}
+  .collapse{font-size:13px;color:var(--muted);margin-top:24px;cursor:pointer;display:inline-block}
+  .collapse:hover{color:var(--text)}
+
+  .launch-input{
+    border:0;border-bottom:1px solid var(--hairline);background:transparent;color:var(--text);
+    font-size:22px;padding:8px 0;width:100%;outline:none;font-family:inherit;margin-bottom:48px;
+  }
+  .launch-input::placeholder{color:var(--muted-light)}
+
+  /* ===== 待办 ===== */
+  .todo-input{
+    border:0;border-bottom:1px solid var(--hairline);background:transparent;color:var(--text);
+    font-size:22px;padding:8px 0;width:100%;outline:none;font-family:inherit;margin-bottom:32px;
+  }
+  .todo-input::placeholder{color:var(--muted-light)}
+  .todo-item{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--hairline-soft)}
+  .todo-item.dragging{opacity:.4}
+  .drag{font-size:12px;color:var(--muted);cursor:grab;opacity:0;user-select:none}
+  .todo-item:hover .drag{opacity:1}
+  .check{
+    width:16px;height:16px;border:1px solid var(--hairline);border-radius:var(--radius);
+    flex:none;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--primary);
+  }
+  .check svg{width:12px;height:12px;opacity:0}
+  .todo-item.done .check svg{opacity:1}
+  .todo-item.done .t-text{text-decoration:line-through;color:var(--muted)}
+  .t-text{font-size:15px;flex:1;cursor:pointer}
+  .t-del{font-size:14px;color:var(--muted);cursor:pointer;opacity:0}
+  .todo-item:hover .t-del{opacity:1}
+  .t-del:hover{color:var(--text)}
+  .todo-status{font-size:11px;color:var(--muted);margin-top:24px}
+
+  /* ===== 抽屉 ===== */
+  .drawer{
+    position:fixed;top:0;right:0;width:420px;height:100vh;background:var(--surface);
+    border-left:1px solid var(--hairline);padding:32px 28px;overflow-y:auto;
+    transform:translateX(100%);transition:transform .2s;z-index:100;display:flex;flex-direction:column;
+  }
+  .drawer.open{transform:translateX(0)}
+  .drawer-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}
+  .back{
+    border:1px solid var(--hairline);border-radius:20px;padding:6px 14px;font-size:12px;
+    color:var(--muted-light);background:transparent;cursor:pointer;font-family:inherit;display:flex;gap:6px;align-items:center;
+  }
+  .back:hover{color:var(--text);border-color:var(--hairline-hover)}
+  .close{background:none;border:0;color:var(--muted);cursor:pointer;padding:4px;display:flex}
+  .close:hover{color:var(--text)}
+  .close svg{width:18px;height:18px}
+  .d-title{font-size:26px;font-weight:500;margin-bottom:4px}
+  .d-sub{font-size:13px;color:var(--muted);margin-bottom:24px}
+  .d-divider{border:0;border-top:1px solid var(--hairline);margin:0 0 16px}
+  .file-row{display:flex;align-items:center;gap:12px;padding:14px 0;cursor:pointer}
+  .file-row:hover .f-name{color:#cccccc}
+  .file-row svg{width:15px;height:15px;color:var(--muted);flex:none}
+  .f-name{font-size:14px;flex:1}
+  .f-time{font-size:12px;color:var(--muted);flex:none}
+
+  .hidden{display:none!important}
 </style>
 </head>
-<body data-theme="light">
-<header>
-  <div>
-    <h1>文件夹入口工作台 · 实时版</h1>
-    <div class="sub">常驻服务实时列目录 · <span id="gen"></span></div>
-  </div>
-  <div class="spacer"></div>
-  <span class="live" id="live"><span class="dot"></span>实时</span>
-  <button class="iconbtn" id="refresh">刷新</button>
-  <label class="search">
-    <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 5 1.5-1.5-5-5zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14z"/></svg>
-    <input id="q" placeholder="筛选入口 / 文件…" autocomplete="off">
-  </label>
-  <button class="iconbtn" id="theme">深色</button>
-</header>
-<div class="addbar">
-  <input id="ap" placeholder="粘贴任意绝对路径，如 F:\obsidianTemp\maopao\wiki">
-  <button class="iconbtn" id="addtmp">加临时入口</button>
-  <span class="hint">临时入口仅本机浏览器记住（localStorage），点开跳资源管理器；想固化进配置点“保存到配置”</span>
-  <button class="iconbtn" id="savecfg" style="display:none">保存到配置</button>
+<body data-theme="dark">
+<div class="app">
+  <!-- 侧边栏 -->
+  <aside class="sidebar">
+    <div class="brand">工作台</div>
+    <nav class="nav" id="nav"></nav>
+    <div class="sidebar-bottom">
+      <input class="quick" id="quick" placeholder="速记…按回车存入待办" autocomplete="off">
+      <div class="footer">
+        <span class="local">本地 · 零账号</span>
+        <button class="icon-btn" id="theme" title="切换主题"></button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 主区 -->
+  <main class="main" id="main">
+    <section id="tab-folder">
+      <div class="block-title">最近打开</div>
+      <div id="hero"></div>
+      <hr class="divider">
+      <div class="block-title">常用入口</div>
+      <div class="grid" id="folder-fav"></div>
+      <div class="collapse" id="folder-collapse">全部入口 →</div>
+      <div class="grid hidden" id="folder-all" style="margin-top:16px"></div>
+    </section>
+
+    <section id="tab-launch" class="hidden">
+      <input class="launch-input" id="launch-input" placeholder="打开软件或输入网址，回车启动…" autocomplete="off">
+      <div class="block-title">常用软件</div>
+      <div class="grid" id="app-fav"></div>
+      <div class="collapse" id="app-collapse">全部软件 →</div>
+      <div class="grid hidden" id="app-all" style="margin-top:16px"></div>
+      <hr class="divider">
+      <div class="block-title">常用网址</div>
+      <div class="grid" id="url-fav"></div>
+      <div class="collapse" id="url-collapse">全部网址 →</div>
+      <div class="grid hidden" id="url-all" style="margin-top:16px"></div>
+    </section>
+
+    <section id="tab-todo" class="hidden">
+      <input class="todo-input" id="todo-input" placeholder="随手记，回车即存…" autocomplete="off">
+      <div id="todo-list"></div>
+      <div class="todo-status" id="todo-status"></div>
+    </section>
+  </main>
+
+  <!-- 抽屉 -->
+  <aside class="drawer" id="drawer">
+    <div class="drawer-head">
+      <button class="back" id="drawer-back"><span id="drawer-back-label">← 文件夹</span></button>
+      <button class="close" id="drawer-close"></button>
+    </div>
+    <div class="d-title" id="drawer-title"></div>
+    <div class="d-sub" id="drawer-sub"></div>
+    <hr class="d-divider">
+    <div id="drawer-files"></div>
+  </aside>
 </div>
-<main id="cards"></main>
-<div class="foot">localhost 实时版 · 与 file:// 版并存 · 关闭服务窗口即停止</div>
+
 <script>
-const FOLDER_SVG = '<svg class="ic" viewBox="0 0 24 24" fill="var(--folder)"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/></svg>';
-const FILE_SVG = '<svg class="ic" viewBox="0 0 24 24" fill="var(--file)"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm0 2 4 4h-4V4z"/></svg>';
-const OPEN_SVG = '<svg viewBox="0 0 24 24"><path d="M19 19H5V5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7h-2v7zM14 3v2h3.59l-9.3 9.29 1.42 1.42L19 6.41V10h2V3h-7z"/></svg>';
-function esc(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
-
-let DATA = [];                 // 服务端实时扫描结果
-let TMP = [];                  // 页面内临时加的入口（localStorage）
-try { TMP = JSON.parse(localStorage.getItem('fl_tmp')||'[]'); } catch(e){ TMP = []; }
-
-function tmpLink(p){ return 'file:///' + p.replace(/\\/g,'/'); }
-
-function card(e){
-  const d=document.createElement('div'); d.className='card';
-  const grp = e.group ? '<span class="grp'+(e.tmp?' grptmp':'')+'">'+esc(e.group)+'</span>' : '';
-  let items='';
-  if(e.tmp && (!e.children || !e.children.length)){
-    items='<div class="empty">临时入口 · 等待扫描或路径不可访问</div>';
-  } else if(!e.children || !e.children.length){
-    items='<div class="empty">（空 / 无访问权限）</div>';
+const ICON = {
+  folder:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>',
+  rocket:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 15c-1 1-1.5 4-1.5 4s3-.5 4-1.5M14 4c3 0 6 3 6 6 0 4-5 9-9 9-2 0-4-.5-5-1.5C4 16 3 9 9 4c1 1 2 2 3 3l-2 4 4-2c1 1 2 2 3 3z"/></svg>',
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5 9-11"/></svg>',
+  checkSquare:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 12l3 3 5-6" stroke-width="1.5"/></svg>',
+  sun:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg>',
+  file:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5z"/><path d="M14 3v5h5"/></svg>',
+  star:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.8 6.8 19.1l1-5.8L3.5 9.2l5.9-.9L12 3z"/></svg>',
+  starO:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.8 6.8 19.1l1-5.8L3.5 9.2l5.9-.9L12 3z"/></svg>',
+  x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 5v14M5 12h14"/></svg>'
+};
+const ICON_NAME = {folder:'folder', launch:'rocket', todo:'checkSquare'};
+const CAP = {folder:8, app:5, url:5};   // 收藏上限（刻意为之，勿统一）
+const FAV_KEY = 'wb_fav_v1';
+let FAV = loadFav();
+function loadFav(){ try { return JSON.parse(localStorage.getItem(FAV_KEY)||'[]'); } catch(e){ return []; } }
+function saveFav(){ localStorage.setItem(FAV_KEY, JSON.stringify(FAV)); }
+function isFav(type, key){ return FAV.some(f=>f.type===type && f.key===key); }
+function toggleFav(type, key){
+  if(isFav(type, key)){
+    FAV = FAV.filter(f=>!(f.type===type && f.key===key));
   } else {
-    items='<ul>'+e.children.map(c=>
-      '<li><a href="'+esc(c.link)+'" rel="noopener"'+(c.link.startsWith('file:')?' title="点击在资源管理器中打开"':'')+'>'+
-      (c.is_dir?FOLDER_SVG:FILE_SVG)+
-      '<span class="nm">'+esc(c.name)+'</span>'+
-      '<span class="mt">'+esc(c.mtime)+'</span></a></li>').join('')+'</ul>';
+    const cur = FAV.filter(f=>f.type===type).length;
+    if(cur >= CAP[type]){ alert((type==='folder'?'常用入口':'常用'+(type==='app'?'软件':'网址'))+'最多保留 '+CAP[type]+' 个'); return; }
+    FAV.push({type, key});
   }
-  d.innerHTML =
-    '<div class="hd"><div class="top">'+grp+'<p class="cname">'+esc(e.name)+'</p>'+
-    '<span class="cnt">'+ (e.tmp?((e.children&&e.children.length)?e.children.length+' 项（临时）':'临时'):e.count+' 项') +'</span></div>'+
-    '<div class="path">'+esc(e.path)+'</div>'+
-    '<a class="open" href="'+esc(e.link)+'" rel="noopener"'+(e.link.startsWith('file:')?' title="点击在资源管理器中打开"':'')+'>'+OPEN_SVG+'打开</a></div>'+
-    items;
-  return d;
+  saveFav();
 }
 
-function render(f){
-  f=(f||'').toLowerCase();
-  const wrap=document.getElementById('cards'); wrap.innerHTML='';
-  let shown=0;
-  const all = DATA.concat(TMP);
-  all.forEach(e=>{
-    const hitEntry = !f || e.name.toLowerCase().includes(f) || (e.group||'').toLowerCase().includes(f);
-    const kids = f ? (e.children||[]).filter(c=>c.name.toLowerCase().includes(f)) : (e.children||[]);
-    if(!hitEntry && !kids.length) return;
-    const ce=Object.assign({},e, {children: hitEntry?(e.children||[]):kids});
-    wrap.appendChild(card(ce)); shown++;
+function esc(s){ return (s==null?'':String(s)).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+// ===== 数据 =====
+let FOLDER=[], APP=[], URL=[], TODO=[];
+
+async function api(path, opts){
+  const r = await fetch(path, opts);
+  const j = await r.json().catch(()=>({error:'bad json'}));
+  if(!r.ok) throw new Error(j.error||('HTTP '+r.status));
+  return j;
+}
+
+async function loadAll(){
+  try{
+    const m = await api('/api/manifest'); renderNav(m);
+    const f = await api('/api/folder/list'); FOLDER = f.entries||[];
+    const a = await api('/api/app/list'); APP = a.entries||[];
+    const u = await api('/api/url/list'); URL = u.entries||[];
+    const t = await api('/api/todo'); TODO = t.items||[];
+  }catch(e){ console.warn('load failed', e); }
+  renderFolder(); renderLaunch(); renderTodo();
+  // F: 进入页面即自动打开「项目资料」抽屉（hero = 第一个文件夹入口）
+  if(FOLDER[0]){ openDrawer(FOLDER[0].path, '项目资料'); }
+}
+
+// ===== 导航 =====
+let CUR='folder';
+function renderNav(tabs){
+  const nav=document.getElementById('nav'); nav.innerHTML='';
+  tabs.forEach(t=>{
+    const b=document.createElement('button');
+    b.className='nav-item'+(t.id===CUR?' active':'');
+    b.dataset.tab=t.id;
+    b.innerHTML=ICON[ICON_NAME[t.icon]||'folder']+'<span>'+esc(t.label)+'</span>';
+    b.onclick=()=>switchTab(t.id);
+    nav.appendChild(b);
   });
-  if(!shown) wrap.innerHTML='<div class="empty">没有匹配的入口或文件</div>';
+}
+function switchTab(id){
+  CUR=id;
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active', n.dataset.tab===id));
+  ['folder','launch','todo'].forEach(t=>{
+    document.getElementById('tab-'+t).classList.toggle('hidden', t!==id);
+  });
+  closeDrawer(); // F1: 切换 Tab 自动关抽屉
 }
 
-async function load(){
-  try{
-    const r = await fetch('/api/entries');
-    DATA = await r.json();
-    document.getElementById('gen').textContent = '更新于 ' + new Date().toLocaleTimeString();
-    document.getElementById('live').querySelector('.dot').className='dot';
-  }catch(e){
-    document.getElementById('live').querySelector('.dot').className='dot off';
-    document.getElementById('gen').textContent = '服务未连接（双击 启动.cmd）';
-  }
-  render(document.getElementById('q').value);
-}
-
-document.getElementById('q').addEventListener('input',ev=>render(ev.target.value));
-document.getElementById('refresh').addEventListener('click',load);
-// 智能打开：file:// 走 /api/open（服务端 python subprocess 拉 explorer.exe 弹资源管理器，
-//          绕过浏览器禁止 JS 拉本地程序的限制；路径白名单限定为 entries.json 入口之下）；
-//           obsidian:// 走 window.open（自定义协议需要新窗口触发系统询问）
+// ===== 打开逻辑 =====
 function fileUriToPath(uri){
-  // file:///F:/mediaTemp/foo  ->  F:\mediaTemp\foo
   if(!uri.startsWith('file:')) return '';
-  let p = uri.replace(/^file:\/{2,3}/, '');
-  try { p = decodeURIComponent(p); } catch(e) {}
-  if(/^\/[A-Za-z]:/.test(p)) p = p.slice(1);   // /F:/  ->  F:/
-  return p.replace(/\//g, '\\');
+  let p=uri.replace(/^file:\/{2,3}/,'');
+  try{ p=decodeURIComponent(p); }catch(e){}
+  if(/^\/[A-Za-z]:/.test(p)) p=p.slice(1);
+  return p.replace(/\//g,'\\');
 }
-document.getElementById('cards').addEventListener('click',ev=>{
-  const a = ev.target.closest('a[href]');
-  if(!a) return;
-  const href = a.getAttribute('href');
-  if(!href || href.startsWith('#')) return;
-  if(href.startsWith('file:')){
-    ev.preventDefault();
-    // 库内/库外/临时入口统一走 /api/open（服务端拉 explorer.exe 弹资源管理器）；
-    // 临时入口已在 addtmp/rescanTmp 时通过 POST /api/allow 注册进进程内白名单
-    const localPath = fileUriToPath(href);
-    if(!localPath){ alert('无法解析路径：'+href); return; }
-    fetch('/api/open?path=' + encodeURIComponent(localPath))
-      .then(r=>r.json().then(j=>({ok:r.ok,j})))
-      .then(({ok,j})=>{ if(!ok || !j.ok) alert('打开失败：'+((j && j.error) || '未知错误')); })
-      .catch(e=>{ alert('打开失败：'+e); });
-  } else if(href.startsWith('obsidian:')){
-    ev.preventDefault();
-    window.open(href, '_blank', 'noopener');
+async function openLink(link, name){
+  if(!link) return;
+  if(link.startsWith('obsidian:')){ window.open(link,'_blank','noopener'); return; }
+  if(link.startsWith('file:')){
+    const p=fileUriToPath(link);
+    if(!p){ alert('无法解析路径'); return; }
+    try{ await api('/api/open',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:p})}); }
+    catch(e){ alert('打开失败：'+e.message); }
   }
-});
-// 自动轮询：每 4 秒静默刷新（实时反映目录变化）
-setInterval(load, 4000);
-
-const tb=document.getElementById('theme');
-const saved=localStorage.getItem('fl_theme'); if(saved) document.body.setAttribute('data-theme',saved);
-function sync(){tb.textContent=document.body.getAttribute('data-theme')==='dark'?'浅色':'深色';}
-sync();
-tb.addEventListener('click',()=>{const cur=document.body.getAttribute('data-theme');
-  const nx=cur==='dark'?'light':'dark';document.body.setAttribute('data-theme',nx);
-  localStorage.setItem('fl_theme',nx);sync();});
-
-// 临时加入口（前端内存 + localStorage，不写服务端）
-// 加完后立即调 /api/scan 把真实 children 拉过来，这样临时入口也能列出文件
-async function allowTmp(item){
-  // 注册临时入口路径进服务端进程内白名单（不落盘），使其 /api/open 能弹资源管理器
-  try{
-    await fetch('/api/allow',{method:'POST',headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({path: item.path})});
-  }catch(e){ console.warn('allow failed:', e); }
 }
-async function rescanTmp(item){
-  await allowTmp(item);
-  try{
-    const r = await fetch('/api/scan?path=' + encodeURIComponent(item.path));
-    if(r.ok){
-      item.children = await r.json();
-      localStorage.setItem('fl_tmp', JSON.stringify(TMP));
-      render(document.getElementById('q').value);
-    }
-  }catch(e){ console.warn('scan failed:', e); }
+async function launchApp(target){
+  try{ await api('/api/app/launch',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({target})}); }
+  catch(e){ alert('启动失败：'+e.message); }
 }
-document.getElementById('addtmp').addEventListener('click',()=>{
-  const p=document.getElementById('ap').value.trim();
-  if(!p){ alert('请先粘贴一个绝对路径'); return; }
-  const name=p.split(/[\\/]/).filter(Boolean).pop() || p;
-  const item = {name:name, path:p, group:'临时', tmp:true, link:tmpLink(p), children:[]};
-  TMP.push(item);
-  localStorage.setItem('fl_tmp', JSON.stringify(TMP));
-  document.getElementById('ap').value='';
-  document.getElementById('savecfg').style.display = TMP.length? 'inline-block':'none';
-  render(document.getElementById('q').value);
-  rescanTmp(item);  // 异步拉真实子项，不阻塞 UI
-});
-// 页面启动时：给所有 children 为空的 TMP 补一次扫描（刷新后 localStorage 恢复的项还没扫过）
-window.addEventListener('DOMContentLoaded',()=>{ TMP.forEach(t=>{ if(!t.children||!t.children.length) rescanTmp(t); }); });
+async function openUrl(target){
+  try{ await api('/api/url/open',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({target})}); }
+  catch(e){ alert('打开失败：'+e.message); }
+}
 
-// 保存到配置（写入上级 entries.json，服务端下次即包含并实时扫描）
-document.getElementById('savecfg').addEventListener('click',async()=>{
-  if(!TMP.length) return;
-  if(!confirm('将把 '+TMP.length+' 个临时入口写入 entries.json（两版共用配置都会生效）？')) return;
+// ===== 文件夹 Tab =====
+function renderFolder(){
+  // Hero = 第一个入口（项目资料）
+  const hero=FOLDER[0];
+  const heroEl=document.getElementById('hero');
+  if(hero){
+    heroEl.innerHTML =
+      '<div class="eyebrow">继续上次</div>'+
+      '<div class="hero-title">项目资料</div>'+
+      '<div class="hero-meta">'+hero.count+' 项 · 最近修改</div>'+
+      '<div class="hero-path">'+esc(hero.path)+'</div>'+
+      '<button class="ghost-btn" id="hero-open">打开 →</button>';
+    document.getElementById('hero-open').onclick=()=>openLink(hero.link, hero.name);
+  } else { heroEl.innerHTML=''; }
+
+  const fav=FOLDER.filter(e=>isFav('folder',e.path));
+  const all=FOLDER.filter(e=>!isFav('folder',e.path));
+  renderCards(document.getElementById('folder-fav'), fav, 'folder', e=>({name:e.name,meta:e.group?e.group+' · '+e.count+' 项':e.count+' 项', link:e.link}));
+  renderCards(document.getElementById('folder-all'), all, 'folder', e=>({name:e.name,meta:e.group?e.group+' · '+e.count+' 项':e.count+' 项', link:e.link}));
+}
+
+function renderCards(container, list, type, map){
+  container.innerHTML='';
+  list.forEach(item=>{
+    const m=map(item);
+    const card=document.createElement('div');
+    card.className='card'+(type==='app'||type==='url'?' sm':'');
+    const fav=isFav(type, type==='folder'?item.path:(type==='app'?item.target:item.target));
+    card.innerHTML =
+      '<span class="star '+(fav?'on':'')+'" data-star>'+(fav?ICON.star:ICON.starO)+'</span>'+
+      '<div class="c-name">'+esc(m.name)+'</div>'+
+      (m.meta?'<div class="c-meta">'+esc(m.meta)+'</div>':'');
+    card.querySelector('[data-star]').onclick=(ev)=>{ ev.stopPropagation(); toggleFav(type, type==='folder'?item.path:item.target); renderFolder(); renderLaunch(); };
+    card.onclick=()=>{
+      if(type==='folder'){ openDrawer(item.path); }
+      else if(type==='app'){ launchApp(item.target); }
+      else if(type==='url'){ openUrl(item.target); }
+    };
+    container.appendChild(card);
+  });
+}
+
+// ===== 启动 Tab =====
+function renderLaunch(){
+  const afav=APP.filter(e=>isFav('app',e.target));
+  const aall=APP.filter(e=>!isFav('app',e.target));
+  renderCards(document.getElementById('app-fav'), afav, 'app', e=>({name:e.name, meta:e.group||''}));
+  renderCards(document.getElementById('app-all'), aall, 'app', e=>({name:e.name, meta:e.group||''}));
+  const ufav=URL.filter(e=>isFav('url',e.target));
+  const uall=URL.filter(e=>!isFav('url',e.target));
+  renderCards(document.getElementById('url-fav'), ufav, 'url', e=>({name:e.name, meta:e.group||''}));
+  renderCards(document.getElementById('url-all'), uall, 'url', e=>({name:e.name, meta:e.group||''}));
+}
+
+document.getElementById('launch-input').addEventListener('keydown', async ev=>{
+  if(ev.key!=='Enter') return;
+  const v=ev.target.value.trim(); if(!v) return;
+  const hit=APP.find(e=>e.name===v)||URL.find(e=>e.name===v);
+  if(hit){ if(APP.includes(hit)) launchApp(hit.target); else openUrl(hit.target); }
+  else { alert('启动: '+v); } // F8 mock
+  ev.target.value='';
+});
+['app','url'].forEach((t,i)=>{
+  const btn=document.getElementById(t+'-collapse');
+  const all=document.getElementById(t+'-all');
+  btn.onclick=()=>{
+    const open=all.classList.toggle('hidden');
+    btn.textContent=(open?(t==='app'?'全部软件':'全部网址'):(t==='app'?'收起全部软件':'收起全部网址'))+' →';
+  };
+});
+document.getElementById('folder-collapse').onclick=()=>{
+  const all=document.getElementById('folder-all');
+  const open=all.classList.toggle('hidden');
+  document.getElementById('folder-collapse').textContent=(open?'全部入口':'收起全部入口')+' →';
+};
+
+// ===== 待办 Tab =====
+let dragId=null;
+function renderTodo(){
+  const list=document.getElementById('todo-list'); list.innerHTML='';
+  TODO.forEach(it=>{
+    const row=document.createElement('div');
+    row.className='todo-item'+(it.done?' done':'');
+    row.draggable=true; row.dataset.id=it.id;
+    row.innerHTML =
+      '<span class="drag" title="拖拽排序">⋮⋮</span>'+
+      '<span class="check" data-check>'+(ICON.check)+'</span>'+
+      '<span class="t-text" data-text>'+esc(it.title)+'</span>'+
+      '<span class="t-del" data-del>'+(ICON.x)+'</span>';
+    row.querySelector('[data-check]').onclick=()=>toggleTodo(it.id);
+    row.querySelector('[data-text]').onclick=()=>toggleTodo(it.id);
+    row.querySelector('[data-del]').onclick=()=>delTodo(it.id);
+    row.addEventListener('dragstart',()=>{ dragId=it.id; row.classList.add('dragging'); });
+    row.addEventListener('dragend',()=>{ row.classList.remove('dragging'); dragId=null; });
+    row.addEventListener('dragover',ev=>ev.preventDefault());
+    row.addEventListener('drop',ev=>{ ev.preventDefault(); dropTodo(it.id); });
+    list.appendChild(row);
+  });
+  const done=TODO.filter(t=>t.done).length;
+  document.getElementById('todo-status').textContent=TODO.length+' 项待办 · '+done+' 项已完成';
+}
+async function addTodo(title){
+  try{ const j=await api('/api/todo/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title})}); TODO.push(j.item); renderTodo(); }
+  catch(e){ alert('添加失败：'+e.message); }
+}
+async function toggleTodo(id){
+  const it=TODO.find(t=>t.id===id); if(!it) return;
+  try{ await api('/api/todo/update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id, done:!it.done})}); it.done=!it.done; renderTodo(); }
+  catch(e){ alert('更新失败：'+e.message); }
+}
+async function delTodo(id){
+  try{ await api('/api/todo/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})}); TODO=TODO.filter(t=>t.id!==id); renderTodo(); }
+  catch(e){ alert('删除失败：'+e.message); }
+}
+async function dropTodo(targetId){
+  if(!dragId||dragId===targetId) return;
+  const from=TODO.findIndex(t=>t.id===dragId);
+  const to=TODO.findIndex(t=>t.id===targetId);
+  if(from<0||to<0) return;
+  const [m]=TODO.splice(from,1); TODO.splice(to,0,m);
+  try{ await api('/api/todo/reorder',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({order:TODO.map(t=>t.id)})}); }
+  catch(e){ alert('排序失败：'+e.message); }
+  renderTodo();
+}
+document.getElementById('todo-input').addEventListener('keydown',ev=>{ if(ev.key==='Enter'){ const v=ev.target.value.trim(); if(v){ addTodo(v); ev.target.value=''; } } });
+document.getElementById('quick').addEventListener('keydown',ev=>{
+  if(ev.key!=='Enter') return;
+  const v=ev.target.value.trim(); if(!v) return;
+  addTodo(v); ev.target.value='';
+  const q=ev.target; const old=q.placeholder; q.placeholder='已记 ✓'; setTimeout(()=>q.placeholder=old,1200); // F10 闪「已记 ✓」
+});
+
+// ===== 抽屉（项目资料）=====
+async function openDrawer(path, titleOverride){
+  document.getElementById('drawer').classList.add('open');
+  document.getElementById('main').classList.add('shifted');
   try{
-    const r = await fetch('/api/add_entry',{method:'POST',headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({entries: TMP.map(t=>({name:t.name,path:t.path,group:t.group}))})});
-    const j = await r.json();
-    if(j.ok){ TMP=[]; localStorage.setItem('fl_tmp','[]'); document.getElementById('savecfg').style.display='none'; await load(); alert('已保存到配置'); }
-    else alert('保存失败：'+(j.error||''));
-  }catch(e){ alert('保存失败：'+e); }
-});
+    const d=await api('/api/folder/drawer?path='+encodeURIComponent(path));
+    document.getElementById('drawer-title').textContent=titleOverride||d.name;
+    document.getElementById('drawer-sub').textContent=d.files.length+' 项 · 最近修改';
+    const fl=document.getElementById('drawer-files'); fl.innerHTML='';
+    d.files.forEach(f=>{
+      const r=document.createElement('div'); r.className='file-row';
+      r.innerHTML=ICON.file+'<span class="f-name">'+esc(f.name)+'</span><span class="f-time">'+esc(f.mtime)+'</span>';
+      r.onclick=()=>openLink(f.link, f.name);
+      fl.appendChild(r);
+    });
+  }catch(e){ console.warn(e); }
+}
+function closeDrawer(){
+  document.getElementById('drawer').classList.remove('open');
+  document.getElementById('main').classList.remove('shifted');
+}
+document.getElementById('drawer-close').innerHTML=ICON.x;
+document.getElementById('drawer-close').onclick=closeDrawer;            // F7
+document.getElementById('drawer-back').onclick=closeDrawer;            // F7
+document.getElementById('drawer-back-label').textContent='← 文件夹';
 
-load();
+// ===== 主题 =====
+document.getElementById('theme').innerHTML=ICON.sun;
+const savedTheme=localStorage.getItem('wb_theme')||'dark';
+document.body.setAttribute('data-theme',savedTheme);
+document.getElementById('theme').onclick=()=>{
+  const cur=document.body.getAttribute('data-theme');
+  const nx=cur==='dark'?'light':'dark';
+  document.body.setAttribute('data-theme',nx); localStorage.setItem('wb_theme',nx); // F2
+};
+
+loadAll();
 </script>
 </body>
 </html>

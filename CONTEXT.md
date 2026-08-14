@@ -40,3 +40,43 @@ Obsidian 知识库根目录 `F:\obsidianTemp\maopao`；其下路径判定为「�
 - **运行时零本机 IO**：浏览器 `file://` 沙箱读不到本机任意目录；清单在构建时写死，刷新须重跑生成器。
 - **单文件零外链**：`launcher.html` 全部 CSS/JS/图标内联，不引任何 CDN/框架；图标用内联 SVG，不用 emoji。
 - **统一收口**：本模块所有文件（配置/生成器/产物/文档）只放在 `F:\workbench\`，不散落知识库其他位置。
+
+---
+
+## 工作台级术语（v1 扩展 —— 多组件工作台）
+
+> 以下术语随 v1 从「单模块 folder-launcher」演进为「多组件工作台」而引入，供写文案 / 设计 / 开发前对齐用词。架构决策见 `docs/adr/0002-*.md`，范围见 `docs/PRD-v1.md`。
+
+**组件 (Component)**：
+工作台的功能模块单元。v1 含 `folder_entry` / `app_launch` / `url_entry` / `todo`。中台（`server.py`）本身不算组件。
+_Avoid_: 页面区块、Tab 内容
+
+**入口类型 (Entry Type)**：
+入口数据的分类维度，写入 `entries.json` 的 `type` 字段。`path`=路径入口、`app`=软件入口、`url`=网址入口。
+_Avoid_: 把类型写死在代码里
+
+**路径入口 (Path Entry) vs 动作入口 (Action Entry)**：
+`path` 指向落盘资源（文件夹/笔记）；`app`/`url` 触发行为（拉程序 / 开网页）。动作入口必须来自配置清单（安全硬边界）。
+_Avoid_: 让前端自由拼 exe 路径或 URL 触发
+
+**中台 / Hub (server.py)**：
+只做 HTTP 服务与路由分发，不含业务逻辑。
+_Avoid_: 在 server.py 里写扫描/open/CRUD 等业务
+
+**模块 / Module (modules/xxx.py)**：
+一个功能单元，遵守统一接口契约（导出 `NAME` / `TAB` / `routes()`），在 `modules/__init__.py` 显式注册。
+_Avoid_: 用 importlib 自动扫描目录加载
+
+**统一接口契约 (Module Contract)**：
+每个模块导出 `NAME`、`TAB`、和 `routes()` 三要素，供中台聚合路由、前端动态渲染 Tab。
+_Avoid_: 把路由硬编码进 server.py
+
+**配置即数据 (Config-as-Data)**：
+入口存 `entries.json`，待办存独立 `todo.json`，均不写死在代码。
+_Avoid_: 把路径/待办硬编码
+
+---
+
+## 视觉身份（v1 已定稿）
+
+> 视觉基线：**`F:\workbench\ui\mira2_v2.html`** + 交付文档 **`F:\workbench\ui\mira2_v2_UI交付文档.md`**。2026-08-15 由用户拍板，从早期 Swiss 白底转向**暗色极简**（纯黑 #000000 / 强调蓝 #4285f4 / 系统字体 / 2px 圆角 / 无投影渐变）。Token 与逐元素规格以交付文档为准；风格反转决策见 `docs/adr/0003-*.md`。

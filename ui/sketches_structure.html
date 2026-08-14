@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>工作台结构草图对比 · 深色</title>
+<style>
+  :root{
+    --canvas:#1a1a1d;
+    --surface:#26262a;
+    --surface-2:#2e2e33;
+    --ink:#f5f5f7;
+    --muted:#9a9aa0;
+    --hairline:#38383d;
+    --primary:#4d94e0;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:#0f0f11;color:var(--ink);font-family:Inter,-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+  body{padding:40px 0 80px}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+  .pagehead{margin-bottom:8px}
+  .pagehead h1{font-size:20px;font-weight:600;letter-spacing:-0.3px;color:#fff}
+  .pagehead p{font-size:13px;color:var(--muted);margin-top:6px;line-height:1.6}
+  .sketch{background:var(--canvas);border:1px solid var(--hairline);margin-top:32px;padding:28px;border-radius:0}
+  .sketch-tag{display:inline-block;font-size:12px;font-weight:500;letter-spacing:1px;color:var(--primary);border:1px solid var(--hairline);padding:4px 10px;margin-bottom:18px}
+  .sketch-desc{font-size:13px;color:var(--muted);margin:0 0 22px;line-height:1.6}
+
+  /* shared atoms */
+  .topbar{display:flex;align-items:center;justify-content:space-between;height:52px;border-bottom:1px solid var(--hairline);padding:0 4px}
+  .brand{font-size:16px;font-weight:600;letter-spacing:-0.2px;color:#fff}
+  .zero{font-size:12px;color:var(--muted)}
+  .toggle{width:34px;height:34px;border:1px solid var(--hairline);border-radius:9999px;display:flex;align-items:center;justify-content:center}
+  .label{font-size:11px;font-weight:500;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
+  .btn-primary{display:inline-flex;align-items:center;justify-content:center;height:40px;background:var(--primary);color:#0d1b2a;font-size:14px;font-weight:500;border-radius:9999px;padding:0 22px}
+  .btn-ghost{display:inline-flex;align-items:center;justify-content:center;height:40px;background:transparent;color:var(--ink);font-size:14px;border:1px solid var(--hairline);border-radius:9999px;padding:0 22px}
+  .hairline{height:1px;background:var(--hairline);border:0}
+
+  /* ===== Sketch A : file protagonist ===== */
+  .a-body{display:flex;gap:40px;margin-top:24px}
+  .a-main{flex:1;min-width:0}
+  .a-list{margin-top:14px}
+  .a-row{display:flex;align-items:center;gap:14px;padding:16px 4px;border-bottom:1px solid var(--hairline)}
+  .a-ico{width:22px;height:22px;flex:0 0 22px;color:var(--muted)}
+  .a-name{font-size:18px;font-weight:500;color:var(--ink);letter-spacing:-0.2px}
+  .a-meta{font-size:13px;color:var(--muted);margin-left:auto}
+  .a-aside{width:320px;flex:0 0 320px;display:flex;flex-direction:column;gap:26px}
+  .a-sub .s-row{display:flex;align-items:center;gap:10px;padding:9px 0;font-size:14px;color:var(--muted)}
+  .a-sub .s-name{color:var(--ink);font-weight:400}
+  .a-link{font-size:14px;color:var(--primary);padding:5px 0;display:block}
+
+  /* ===== Sketch B : quiet launch pad ===== */
+  .b-body{margin-top:24px;padding:48px 8px 24px;max-width:620px}
+  .b-hero{font-size:28px;font-weight:600;letter-spacing:-0.5px;color:#fff;line-height:1.3}
+  .b-actions{display:flex;gap:12px;align-items:center;margin-top:28px}
+  .b-or{margin-top:30px;font-size:13px;color:var(--muted)}
+  .b-inline{margin-top:10px;font-size:15px}
+  .b-inline a{color:var(--primary);text-decoration:none;margin-right:22px}
+  .b-recent{margin-top:48px;font-size:13px;color:var(--muted)}
+
+  /* ===== Sketch C : dominant home + drill ===== */
+  .c-tabs{display:flex;gap:28px;margin-top:22px;border-bottom:1px solid var(--hairline);padding:0 2px}
+  .c-tab{font-size:15px;padding:10px 0;color:var(--muted)}
+  .c-tab.on{color:var(--ink);font-weight:600;border-bottom:2px solid var(--primary);margin-bottom:-1px}
+  .c-today{margin-top:26px}
+  .c-title{font-size:30px;font-weight:600;letter-spacing:-0.5px;color:#fff}
+  .c-prio{margin-top:18px}
+  .c-prio .p-row{display:flex;align-items:center;gap:12px;padding:13px 4px;border-bottom:1px solid var(--hairline);font-size:16px;color:var(--ink)}
+  .c-prio .p-row .tag{margin-left:auto;font-size:12px;color:var(--muted)}
+  .c-recent{margin-top:30px}
+  .c-recent .r-row{display:flex;align-items:center;gap:12px;padding:11px 4px;border-bottom:1px solid var(--hairline);font-size:14px;color:var(--muted)}
+  .c-recent .r-row .rn{color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="pagehead">
+    <h1>工作台结构草图对比</h1>
+    <p>三版都用同一套深色 Swiss token，只比「结构 / 层次 / 焦点」。文件是不是主角、有没有平铺后台感，一眼能分。看完告诉我选哪版（或混搭）。</p>
+  </div>
+
+  <!-- ============ Sketch A ============ -->
+  <section class="sketch">
+    <span class="sketch-tag">方案 A · 文件为主角单屏</span>
+    <p class="sketch-desc">打开第一眼 = 文件列表（最大字号是文件名）；右侧待办/快捷/笔记是明显次要的轻量副区，不全平铺。有焦点、文件不被淹没。</p>
+    <div class="topbar">
+      <span class="brand">工作台</span>
+      <span class="zero">本地 · 零账号</span>
+      <span class="toggle">◐</span>
+    </div>
+    <div class="a-body">
+      <div class="a-main">
+        <div class="label">文件</div>
+        <div class="a-list">
+          <div class="a-row"><span class="a-ico">▤</span><span class="a-name">分镜课第8周笔记</span><span class="a-meta">Obsidian · 2 小时前</span></div>
+          <div class="a-row"><span class="a-ico">▤</span><span class="a-name">工作台 UI 重设计稿</span><span class="a-meta">文件夹 · 8 项</span></div>
+          <div class="a-row"><span class="a-ico">▤</span><span class="a-name">IP 故事大纲 v3</span><span class="a-meta">Obsidian · 昨天</span></div>
+          <div class="a-row"><span class="a-ico">▤</span><span class="a-name">截图归档 08月</span><span class="a-meta">文件夹 · 30 项</span></div>
+          <div class="a-row"><span class="a-ico">▤</span><span class="a-name">读书笔记合集</span><span class="a-meta">Obsidian · 周一</span></div>
+        </div>
+      </div>
+      <aside class="a-aside">
+        <div class="a-sub">
+          <div class="label">待办</div>
+          <div class="s-row"><span class="s-name">审阅分镜课作业</span><span style="margin-left:auto">今天</span></div>
+          <div class="s-row"><span class="s-name">同步 Obsidian 索引</span><span style="margin-left:auto">16:30</span></div>
+          <div class="s-row"><span class="s-name">备份 vault 双仓</span><span style="margin-left:auto">周五</span></div>
+        </div>
+        <div class="a-sub">
+          <div class="label">快捷</div>
+          <a class="a-link">Photoshop</a>
+          <a class="a-link">VS Code</a>
+          <a class="a-link">WorkBuddy</a>
+        </div>
+        <div class="a-sub">
+          <div class="label">笔记</div>
+          <div class="s-row"><span class="s-name">随手记一句</span></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ============ Sketch B ============ -->
+  <section class="sketch">
+    <span class="sketch-tag">方案 B · 安静启动台</span>
+    <p class="sketch-desc">不要模块并列。一屏只有一个大主行动 + 极简几个入口，大量留白，像个人桌面而非后台。装饰文字最少。</p>
+    <div class="topbar">
+      <span class="brand">工作台</span>
+      <span class="zero">本地 · 零账号</span>
+      <span class="toggle">◐</span>
+    </div>
+    <div class="b-body">
+      <div class="b-hero">继续你的工作。</div>
+      <div class="b-actions">
+        <span class="btn-primary">打开上次文件</span>
+        <span class="btn-ghost">新建笔记</span>
+      </div>
+      <div class="b-or">或打开</div>
+      <div class="b-inline">
+        <a>文件</a><a>软件</a><a>网址</a><a>待办</a>
+      </div>
+      <div class="b-recent">最近 · 分镜课第8周笔记 — Obsidian</div>
+    </div>
+  </section>
+
+  <!-- ============ Sketch C ============ -->
+  <section class="sketch">
+    <span class="sketch-tag">方案 C · 主导首页 + 钻取</span>
+    <p class="sketch-desc">保留 4 模块，但首页是聚焦的「今天」：大标题 + 少量优先项（文件在前）+ 最近文件；Tab 只用于钻进单功能页，不做并列卡片墙。</p>
+    <div class="topbar">
+      <span class="brand">工作台</span>
+      <span class="zero">本地 · 零账号</span>
+      <span class="toggle">◐</span>
+    </div>
+    <div class="c-tabs">
+      <span class="c-tab on">今天</span>
+      <span class="c-tab">文件</span>
+      <span class="c-tab">待办</span>
+      <span class="c-tab">软件</span>
+      <span class="c-tab">网址</span>
+    </div>
+    <div class="c-today">
+      <div class="c-title">今天</div>
+      <div class="c-prio">
+        <div class="p-row"><span class="a-ico">▤</span>打开 分镜课第8周笔记 <span class="tag">Obsidian</span></div>
+        <div class="p-row"><span class="a-ico">▤</span>继续 工作台 UI 重设计稿 <span class="tag">文件夹</span></div>
+        <div class="p-row"><span class="a-ico">✓</span>审阅分镜课作业 <span class="tag">待办 · 14:00</span></div>
+      </div>
+      <div class="c-recent">
+        <div class="label" style="margin-bottom:6px">最近文件</div>
+        <div class="r-row"><span class="rn">IP 故事大纲 v3</span><span style="margin-left:auto">昨天</span></div>
+        <div class="r-row"><span class="rn">截图归档 08月</span><span style="margin-left:auto">周一</span></div>
+        <div class="r-row"><span class="rn">读书笔记合集</span><span style="margin-left:auto">上周</span></div>
+      </div>
+    </div>
+  </section>
+</div>
+</body>
+</html>

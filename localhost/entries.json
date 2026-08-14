@@ -31,6 +31,24 @@
       "name": "调研及剪藏",
       "path": "F:\\obsidianTemp\\maopao\\raw\\inbox\\调研及剪藏",
       "group": "临时"
+    },
+    {
+      "name": "mpv 播放器",
+      "target": "F:\\player\\mpv.exe",
+      "group": "工具",
+      "type": "app"
+    },
+    {
+      "name": "B站直播",
+      "target": "https://live.bilibili.com",
+      "group": "课程",
+      "type": "url"
+    },
+    {
+      "name": "GitHub",
+      "target": "https://github.com",
+      "group": "开发",
+      "type": "url"
     }
   ]
 }

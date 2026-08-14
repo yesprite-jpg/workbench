@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>工作台 · 概览</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* ===== 设计令牌：严格对齐 Ardot 画布 Workbench_Swiss_Prototype ===== */
+  :root{
+    --white:#ffffff;
+    --parchment:#f5f5f7;
+    --ink:#1d1d1f;
+    --muted:#7a7a7a;
+    --hairline:#e0e0e0;
+    --blue:#0066cc;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--white);
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+  }
+
+  /* ===== 顶栏 TopBar：高 56 / 白底 / 底部 hairline / 左右 24 ===== */
+  .topbar{
+    height:56px;
+    background:var(--white);
+    border-bottom:1px solid var(--hairline);
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:0 24px;
+  }
+  .brand{
+    font-size:17px;
+    font-weight:600;
+    color:var(--ink);
+    letter-spacing:-0.2px;
+  }
+  .topbar-right{display:flex;align-items:center;gap:16px}
+  .search{
+    width:260px;
+    height:36px;
+    background:var(--parchment);
+    border-radius:9999px;            /* 胶囊 */
+    display:flex;
+    align-items:center;
+    padding:0 14px;
+  }
+  .search input{
+    border:0;outline:0;background:transparent;width:100%;
+    font-family:inherit;font-size:14px;font-weight:400;color:var(--ink);
+  }
+  .search input::placeholder{color:var(--muted)}
+  .avatar{
+    width:32px;height:32px;flex:none;
+    background:var(--ink);
+    border-radius:9999px;            /* 胶囊 */
+    display:flex;align-items:center;justify-content:center;
+    color:var(--white);font-size:13px;font-weight:600;
+  }
+
+  /* ===== 主体 Body：侧栏 240 + 主区 fill ===== */
+  .body{display:flex;height:calc(100% - 56px)}
+
+  /* 侧栏 Sidebar：parchment / 上下24 左右16 / gap 6 */
+  .sidebar{
+    width:240px;flex:none;
+    background:var(--parchment);
+    padding:24px 16px;
+    display:flex;flex-direction:column;gap:6px;
+    overflow:auto;
+  }
+  .nav-label{
+    font-size:12px;font-weight:500;color:var(--muted);
+    letter-spacing:1px;
+    padding:0 12px;
+    margin-bottom:2px;
+  }
+  .nav-item{
+    height:40px;
+    display:flex;align-items:center;
+    padding:0 12px;
+    border-radius:8px;
+    font-size:15px;font-weight:400;color:var(--ink);
+    cursor:pointer;user-select:none;
+    border:0;background:transparent;width:100%;text-align:left;font-family:inherit;
+  }
+  .nav-item:hover{background:rgba(0,0,0,.04)}
+  .nav-item.active{background:var(--white);color:var(--blue);font-weight:600}
+
+  /* 主区 Main：padding 48 / gap 32 / 纵向 */
+  .main{
+    flex:1;min-width:0;
+    background:var(--white);
+    padding:48px;
+    display:flex;flex-direction:column;gap:32px;
+    overflow:auto;
+  }
+
+  /* 标题区 Header：左右分布 */
+  .header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .title-block{display:flex;flex-direction:column;gap:4px}
+  .page-title{font-size:34px;font-weight:600;color:var(--ink);letter-spacing:-0.5px;line-height:1.1;margin:0}
+  .page-sub{font-size:14px;font-weight:400;color:var(--muted);margin:0}
+  .actions{display:flex;align-items:center;gap:12px}
+  .btn{
+    height:40px;
+    border-radius:9999px;            /* 胶囊 */
+    padding:0 20px;
+    display:inline-flex;align-items:center;justify-content:center;
+    font-family:inherit;font-size:15px;font-weight:400;
+    cursor:pointer;white-space:nowrap;
+  }
+  .btn-primary{background:var(--blue);color:var(--white);border:0}
+  .btn-primary:hover{background:#0058b0}
+  .btn-secondary{background:var(--white);color:var(--ink);border:1px solid var(--hairline)}
+  .btn-secondary:hover{background:var(--parchment)}
+
+  /* 统计卡 Stats：4 张 / gap 24 / 直角 / hairline */
+  .stats{display:flex;gap:24px;flex-wrap:wrap}
+  .stat-card{
+    flex:1;min-width:180px;height:120px;
+    background:var(--white);
+    border:1px solid var(--hairline);
+    border-radius:0;                 /* 锐角矩形 */
+    padding:24px;
+    display:flex;flex-direction:column;gap:8px;
+  }
+  .stat-label{font-size:14px;font-weight:400;color:var(--muted);margin:0}
+  .stat-value{font-size:34px;font-weight:600;color:var(--ink);letter-spacing:-0.5px;line-height:1;margin:0}
+  .stat-delta{font-size:14px;font-weight:400;margin:0}
+  .stat-delta.up{color:var(--blue)}
+  .stat-delta.neutral{color:var(--muted)}
+
+  /* 内容区 Content：左 fill + 右 380 */
+  .content{display:flex;gap:32px;flex:1;min-height:0;flex-wrap:wrap}
+  .panel{
+    background:var(--white);
+    border:1px solid var(--hairline);
+    border-radius:0;                 /* 锐角矩形 */
+    padding:28px;
+    display:flex;flex-direction:column;
+  }
+  .panel-today{flex:1;min-width:320px}
+  .panel-projects{width:380px;flex:none}
+  .panel-title{font-size:21px;font-weight:600;color:var(--ink);letter-spacing:-0.3px;margin:0 0 12px}
+
+  /* 任务行 */
+  .task-row{
+    display:flex;align-items:center;gap:12px;
+    padding:14px 0;
+  }
+  .check{
+    width:18px;height:18px;flex:none;
+    border-radius:4px;
+    border:1.5px solid var(--hairline);
+    background:transparent;
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;padding:0;
+  }
+  .check.done{background:var(--blue);border-color:var(--blue)}
+  .check.done svg{display:block}
+  .check svg{display:none;width:12px;height:12px}
+  .task-name{font-size:15px;font-weight:400;color:var(--ink);flex:1;text-align:left}
+  .task-meta{font-size:13px;font-weight:400;color:var(--muted);flex:none}
+
+  /* 项目行 */
+  .proj-row{display:flex;align-items:center;gap:12px;padding:14px 0}
+  .proj-name{font-size:15px;font-weight:400;color:var(--ink);flex:1;text-align:left}
+  .proj-meta{font-size:13px;font-weight:400;color:var(--muted);flex:none}
+
+  /* 响应式兜底：窄屏不破版 */
+  @media(max-width:900px){
+    .body{flex-direction:column;height:auto}
+    .sidebar{width:100%;flex-direction:row;flex-wrap:wrap;align-items:center;padding:12px 16px;gap:8px}
+    .nav-label{width:100%;margin:0}
+    .nav-item{width:auto;flex:none}
+    .main{padding:24px}
+    .panel-projects{width:100%}
+    .stats{flex-wrap:wrap}
+  }
+</style>
+</head>
+<body>
+  <!-- 顶栏 -->
+  <header class="topbar">
+    <div class="brand">工作台</div>
+    <div class="topbar-right">
+      <label class="search">
+        <input type="text" placeholder="搜索任务、项目、笔记…">
+      </label>
+      <div class="avatar">D</div>
+    </div>
+  </header>
+
+  <!-- 主体 -->
+  <div class="body">
+    <!-- 侧栏 -->
+    <nav class="sidebar">
+      <div class="nav-label">导航</div>
+      <button class="nav-item active" data-page="概览">概览</button>
+      <button class="nav-item" data-page="项目">项目</button>
+      <button class="nav-item" data-page="任务">任务</button>
+      <button class="nav-item" data-page="笔记">笔记</button>
+      <button class="nav-item" data-page="设置">设置</button>
+    </nav>
+
+    <!-- 主区 -->
+    <main class="main">
+      <!-- 标题区 -->
+      <div class="header">
+        <div class="title-block">
+          <h1 class="page-title" id="pageTitle">概览</h1>
+          <p class="page-sub">今日 · 2026年8月14日</p>
+        </div>
+        <div class="actions">
+          <button class="btn btn-primary">新建任务</button>
+          <button class="btn btn-secondary">新建项目</button>
+        </div>
+      </div>
+
+      <!-- 统计卡 -->
+      <div class="stats">
+        <div class="stat-card">
+          <p class="stat-label">进行中</p>
+          <p class="stat-value">12</p>
+          <p class="stat-delta up">+2 本周</p>
+        </div>
+        <div class="stat-card">
+          <p class="stat-label">待办任务</p>
+          <p class="stat-value">28</p>
+          <p class="stat-delta neutral">今天 9 项</p>
+        </div>
+        <div class="stat-card">
+          <p class="stat-label">本周完成</p>
+          <p class="stat-value">47</p>
+          <p class="stat-delta up">+15% 环比</p>
+        </div>
+        <div class="stat-card">
+          <p class="stat-label">提醒</p>
+          <p class="stat-value">3</p>
+          <p class="stat-delta neutral">2 条待处理</p>
+        </div>
+      </div>
+
+      <!-- 内容区 -->
+      <div class="content">
+        <!-- 今日任务 -->
+        <section class="panel panel-today">
+          <h2 class="panel-title">今日任务</h2>
+          <div class="task-row">
+            <button class="check done" aria-label="已完成">
+              <svg viewBox="0 0 12 12" fill="none"><path d="M2 6.5L4.5 9L10 3" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <span class="task-name">整理工作台 UI 风格提案</span>
+            <span class="task-meta">设计</span>
+          </div>
+          <div class="task-row">
+            <button class="check" aria-label="未完成">
+              <svg viewBox="0 0 12 12" fill="none"><path d="M2 6.5L4.5 9L10 3" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <span class="task-name">审阅分镜课作业</span>
+            <span class="task-meta">今天 14:00</span>
+          </div>
+          <div class="task-row">
+            <button class="check" aria-label="未完成">
+              <svg viewBox="0 0 12 12" fill="none"><path d="M2 6.5L4.5 9L10 3" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <span class="task-name">同步 Obsidian 索引</span>
+            <span class="task-meta">今天 16:30</span>
+          </div>
+          <div class="task-row">
+            <button class="check" aria-label="未完成">
+              <svg viewBox="0 0 12 12" fill="none"><path d="M2 6.5L4.5 9L10 3" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <span class="task-name">回复飞书项目消息</span>
+            <span class="task-meta">明天</span>
+          </div>
+          <div class="task-row">
+            <button class="check" aria-label="未完成">
+              <svg viewBox="0 0 12 12" fill="none"><path d="M2 6.5L4.5 9L10 3" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <span class="task-name">备份 vault 双仓</span>
+            <span class="task-meta">周五</span>
+          </div>
+        </section>
+
+        <!-- 最近项目 -->
+        <section class="panel panel-projects">
+          <h2 class="panel-title">最近项目</h2>
+          <div class="proj-row">
+            <span class="proj-name">工作台 UI 重设计</span>
+            <span class="proj-meta">进行中</span>
+          </div>
+          <div class="proj-row">
+            <span class="proj-name">分镜课 第8周</span>
+            <span class="proj-meta">进行中</span>
+          </div>
+          <div class="proj-row">
+            <span class="proj-name">Obsidian 索引整理</span>
+            <span class="proj-meta">待同步</span>
+          </div>
+          <div class="proj-row">
+            <span class="proj-name">蛋糕小程序点单</span>
+            <span class="proj-meta">草稿</span>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    // 轻量交互：导航高亮 + 标题联动；任务勾选态切换（不改变任何视觉规范）
+    document.querySelectorAll('.nav-item').forEach(function(item){
+      item.addEventListener('click', function(){
+        document.querySelectorAll('.nav-item').forEach(function(n){ n.classList.remove('active'); });
+        item.classList.add('active');
+        document.getElementById('pageTitle').textContent = item.dataset.page;
+      });
+    });
+    document.querySelectorAll('.check').forEach(function(c){
+      c.addEventListener('click', function(){ c.classList.toggle('done'); });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>工作台 · 合并启动页原型</title>
+<style>
+  :root{
+    --canvas:#1d1d1f; --surface:#26262a; --surface-2:#2e2e33;
+    --ink:#f5f5f7; --muted:#9a9aa0; --hairline:#38383d; --primary:#4d94e0;
+  }
+  [data-theme="light"]{
+    --canvas:#ffffff; --surface:#f5f5f7; --surface-2:#ececef;
+    --ink:#1d1d1f; --muted:#7a7a7a; --hairline:#e0e0e0; --primary:#0066cc;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;
+    background:var(--canvas); color:var(--ink);
+    display:flex; height:100vh; overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* ---------- 侧边栏 ---------- */
+  .sidebar{
+    width:220px; flex:0 0 220px; height:100%;
+    background:var(--surface); border-right:1px solid var(--hairline);
+    display:flex; flex-direction:column; padding:20px 12px;
+  }
+  .brand{font-size:17px; font-weight:600; letter-spacing:-.2px; padding:0 8px 20px;}
+  .nav-item{
+    display:flex; align-items:center; gap:12px; height:42px; padding:0 12px;
+    border-radius:8px; cursor:pointer; color:var(--muted); font-size:15px;
+    border-left:3px solid transparent; margin-bottom:4px;
+  }
+  .nav-item svg{width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:1.6;}
+  .nav-item:hover{background:var(--surface-2); color:var(--ink);}
+  .nav-item.active{background:var(--surface-2); color:var(--primary); font-weight:600; border-left-color:var(--primary);}
+  .sb-spacer{flex:1;}
+  .sb-foot{font-size:12px; color:var(--muted); padding:12px 8px 0; border-top:1px solid var(--hairline);}
+  .theme-btn{
+    margin-top:10px; display:flex; align-items:center; gap:8px; height:36px; padding:0 12px;
+    border:1px solid var(--hairline); border-radius:9999px; cursor:pointer;
+    color:var(--ink); font-size:13px; background:var(--canvas); width:100%;
+  }
+  .theme-btn svg{width:15px; height:15px; stroke:currentColor; fill:none; stroke-width:1.6;}
+
+  /* ---------- 主区 ---------- */
+  .main{flex:1; min-width:0; display:flex; flex-direction:column;}
+  .topbar{
+    height:56px; flex:0 0 56px; border-bottom:1px solid var(--hairline);
+    display:flex; align-items:center; justify-content:space-between; padding:0 32px;
+  }
+  .topbar .ttl{font-size:17px; font-weight:600;}
+  .topbar .hint{font-size:13px; color:var(--muted);}
+
+  /* 内容区：overview 与 drawer 并排（挤开式，不遮挡） */
+  .content{flex:1; display:flex; min-height:0;}
+  .overview{flex:1; min-width:0; overflow-y:auto; padding:40px 48px; display:flex; flex-direction:column; gap:36px;}
+  .drawer{
+    width:0; flex:0 0 0; overflow:hidden; border-left:0;
+    background:var(--surface); transition:width .22s ease; display:flex; flex-direction:column;
+  }
+  .drawer.open{width:420px; flex:0 0 420px; border-left:1px solid var(--hairline);}
+
+  /* ---------- 通用区块 ---------- */
+  .section-label{font-size:12px; font-weight:500; letter-spacing:1px; text-transform:uppercase; color:var(--muted); margin-bottom:14px;}
+
+  /* ---------- 文件夹：最近打开 hero ---------- */
+  .hero{
+    background:var(--surface); border:1px solid var(--hairline); padding:28px 32px;
+    display:flex; justify-content:space-between; align-items:center; gap:24px; cursor:pointer;
+  }
+  .hero:hover{border-color:var(--primary);}
+  .hero .eyebrow{font-size:12px; color:var(--muted); letter-spacing:1px; text-transform:uppercase; margin-bottom:8px;}
+  .hero .hname{font-size:28px; font-weight:600; letter-spacing:-.5px;}
+  .hero .hmeta{font-size:13px; color:var(--muted); margin-top:6px;}
+  .btn{
+    height:40px; padding:0 22px; border-radius:9999px; font-size:15px; cursor:pointer;
+    display:inline-flex; align-items:center; justify-content:center; border:1px solid transparent; white-space:nowrap;
+  }
+  .btn-primary{background:var(--primary); color:#fff;}
+  .btn-primary:hover{opacity:.9;}
+
+  /* ---------- 入口卡（文件夹常用/全部） ---------- */
+  .row{display:flex; gap:14px; flex-wrap:wrap;}
+  .entry{
+    position:relative; width:248px; min-height:78px; background:var(--surface);
+    border:1px solid var(--hairline); padding:16px 18px; cursor:pointer;
+    display:flex; flex-direction:column; gap:6px;
+  }
+  .entry:hover{border-color:var(--primary);}
+  .entry .ename{font-size:15px; font-weight:500;}
+  .entry .emeta{font-size:12px; color:var(--muted);}
+  .star{
+    position:absolute; top:12px; right:12px; width:26px; height:26px; border-radius:9999px;
+    display:flex; align-items:center; justify-content:center; cursor:pointer;
+    border:1px solid var(--hairline); background:var(--canvas); color:var(--muted);
+  }
+  .star:hover{border-color:var(--primary); color:var(--primary);}
+  .star.on{color:var(--primary); border-color:var(--primary); background:transparent;}
+  .star svg{width:14px; height:14px; fill:currentColor; stroke:none;}
+
+  /* 折叠区 */
+  .collapsible-head{
+    display:flex; align-items:center; gap:10px; cursor:pointer; user-select:none;
+    font-size:13px; color:var(--muted); padding:6px 0;
+  }
+  .collapsible-head .arrow{transition:transform .2s; display:inline-block;}
+  .collapsible-head.open .arrow{transform:rotate(90deg);}
+  .collapsible-body{display:none; margin-top:14px;}
+  .collapsible-body.open{display:block;}
+  .empty-tip{font-size:13px; color:var(--muted); padding:8px 0;}
+
+  /* ---------- 抽屉（文件夹看内部文件） ---------- */
+  .drawer-head{padding:20px 24px; border-bottom:1px solid var(--hairline);}
+  .drawer-back{
+    display:inline-flex; align-items:center; gap:8px; height:38px; padding:0 16px;
+    border:1px solid var(--hairline); border-radius:9999px; cursor:pointer;
+    font-size:14px; color:var(--ink); background:var(--canvas); margin-bottom:14px;
+  }
+  .drawer-back:hover{border-color:var(--primary); color:var(--primary);}
+  .drawer-back svg{width:14px; height:14px; stroke:currentColor; fill:none; stroke-width:1.8;}
+  .drawer-title{font-size:20px; font-weight:600; letter-spacing:-.3px;}
+  .drawer-sub{font-size:12px; color:var(--muted); margin-top:4px;}
+  .file-list{flex:1; overflow-y:auto; padding:8px 12px;}
+  .file-row{
+    display:flex; align-items:center; gap:12px; padding:12px 12px; cursor:pointer;
+    border-bottom:1px solid var(--hairline);
+  }
+  .file-row:hover{background:var(--surface-2);}
+  .file-ico{width:22px; height:22px; flex:0 0 22px; color:var(--muted);}
+  .file-ico svg{width:22px; height:22px; stroke:currentColor; fill:none; stroke-width:1.6;}
+  .file-name{flex:1; font-size:14px;}
+  .file-meta{font-size:12px; color:var(--muted);}
+
+  /* ---------- 启动页：统一启动器 ---------- */
+  .launcher{
+    display:flex; align-items:center; gap:14px; background:var(--surface);
+    border:1px solid var(--hairline); padding:0 22px; height:56px;
+  }
+  .launcher:focus-within{border-color:var(--primary);}
+  .launcher svg{width:20px; height:20px; stroke:var(--muted); fill:none; stroke-width:1.6; flex:0 0 20px;}
+  .launcher-input{
+    flex:1; background:transparent; border:none; outline:none;
+    color:var(--ink); font-size:17px; font-family:inherit;
+  }
+  .launcher-input::placeholder{color:var(--muted);}
+
+  /* 启动卡（软件 / 网址 通用） */
+  .launch-card{
+    width:248px; min-height:78px; background:var(--surface);
+    border:1px solid var(--hairline); padding:16px 18px; cursor:pointer;
+    display:flex; align-items:center; gap:14px;
+  }
+  .launch-card:hover{border-color:var(--primary);}
+  .lc-ico{width:24px; height:24px; flex:0 0 24px; color:var(--ink);}
+  .lc-ico svg{width:24px; height:24px; stroke:currentColor; fill:none; stroke-width:1.6;}
+  .lc-text{display:flex; flex-direction:column; gap:4px; min-width:0;}
+  .lc-name{font-size:15px; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .lc-meta{font-size:12px; color:var(--muted);}
+
+  /* 添加卡（虚线占位） */
+  .add-card{
+    width:248px; min-height:78px; background:transparent;
+    border:1px dashed var(--hairline); padding:16px 18px; cursor:pointer;
+    display:flex; align-items:center; gap:10px; color:var(--muted); font-size:14px;
+  }
+  .add-card:hover{border-color:var(--primary); color:var(--primary);}
+  .add-card svg{width:16px; height:16px; stroke:currentColor; fill:none; stroke-width:1.8;}
+
+  /* ---------- 待办页 ---------- */
+  .todo-input-wrap{display:flex; gap:12px; align-items:center;}
+  .todo-input{
+    flex:1; height:44px; background:var(--surface); border:1px solid var(--hairline);
+    padding:0 18px; color:var(--ink); font-size:15px; font-family:inherit; outline:none;
+  }
+  .todo-input:focus{border-color:var(--primary);}
+  .todo-add{height:44px; padding:0 22px; border-radius:9999px; background:var(--primary); color:#fff;
+    border:none; cursor:pointer; font-size:15px; font-family:inherit;}
+  .todo-add:hover{opacity:.9;}
+  .todo-list{display:flex; flex-direction:column;}
+  .todo-item{
+    display:flex; align-items:center; gap:14px; padding:14px 4px; cursor:pointer;
+    border-bottom:1px solid var(--hairline); font-size:15px;
+  }
+  .todo-check{width:18px; height:18px; flex:0 0 18px; border:1.5px solid var(--hairline); border-radius:4px;}
+  .todo-item.done .todo-check{background:var(--primary); border-color:var(--primary); position:relative;}
+  .todo-item.done .todo-check::after{content:''; position:absolute; left:5px; top:1px; width:5px; height:9px;
+    border:solid #fff; border-width:0 2px 2px 0; transform:rotate(45deg);}
+  .todo-item.done .todo-name{color:var(--muted); text-decoration:line-through;}
+</style>
+</head>
+<body>
+
+  <!-- 侧边栏（3 项导航） -->
+  <aside class="sidebar">
+    <div class="brand">工作台</div>
+    <div class="nav-item active" data-tab="folder">
+      <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg>
+      文件夹
+    </div>
+    <div class="nav-item" data-tab="launch">
+      <svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>
+      启动
+    </div>
+    <div class="nav-item" data-tab="todo">
+      <svg viewBox="0 0 24 24"><path d="M4 6h12M4 12h12M4 18h8"/><path d="M18 4l2 2 4-4" transform="translate(-6 2)"/></svg>
+      待办
+    </div>
+    <div class="sb-spacer"></div>
+    <div class="sb-foot">本地 · 零账号</div>
+    <button class="theme-btn" id="themeBtn">
+      <svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"/></svg>
+      <span id="themeLabel">深色</span>
+    </button>
+  </aside>
+
+  <!-- 主区 -->
+  <div class="main">
+    <div class="topbar">
+      <div class="ttl" id="pageTitle">文件夹</div>
+      <div class="hint" id="pageHint">点击入口卡片查看内部文件</div>
+    </div>
+
+    <div class="content">
+      <!-- ===== 文件夹面板 ===== -->
+      <div class="overview" id="folderPanel">
+        <!-- ① 最近打开 hero -->
+        <div>
+          <div class="section-label">最近打开</div>
+          <div class="hero" data-folder="项目资料">
+            <div>
+              <div class="eyebrow">继续上次</div>
+              <div class="hname">项目资料</div>
+              <div class="hmeta">12 项 · 今天 14:32 修改 · F:\workbench\projects</div>
+            </div>
+            <button class="btn btn-primary" onclick="event.stopPropagation();openDrawer('项目资料')">打开 →</button>
+          </div>
+        </div>
+
+        <!-- ② 常用入口（最多5个） -->
+        <div>
+          <div class="section-label">常用入口 · 最多 5 个</div>
+          <div class="row" id="favRow"></div>
+          <div class="empty-tip" id="favEmpty" style="display:none">还没有收藏的入口，在下方「全部入口」点 ☆ 即可加入。</div>
+        </div>
+
+        <!-- ③ 全部入口（默认折叠，仅未收藏） -->
+        <div>
+          <div class="collapsible-head" id="allHead">
+            <span class="arrow">▶</span><span>全部入口（未收藏）</span>
+          </div>
+          <div class="collapsible-body" id="allBody">
+            <div class="row" id="allRow"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 文件夹抽屉（挤开式） -->
+      <div class="drawer" id="drawer">
+        <div class="drawer-head">
+          <div class="drawer-back" onclick="closeDrawer()">
+            <svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
+            文件夹
+          </div>
+          <div class="drawer-title" id="drawerTitle">项目资料</div>
+          <div class="drawer-sub" id="drawerSub">点击文件以打开</div>
+        </div>
+        <div class="file-list" id="fileList"></div>
+      </div>
+
+      <!-- ===== 启动面板（软件 + 网址 合并） ===== -->
+      <div class="overview" id="launchPanel" style="display:none">
+        <div>
+          <div class="section-label">启动台</div>
+          <div class="launcher">
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
+            <input class="launcher-input" id="launcherInput" placeholder="打开软件或输入网址，回车启动…" />
+          </div>
+        </div>
+
+        <div>
+          <div class="section-label">软件</div>
+          <div class="row" id="appRow"></div>
+        </div>
+
+        <div>
+          <div class="section-label">网址</div>
+          <div class="row" id="urlRow"></div>
+        </div>
+      </div>
+
+      <!-- ===== 待办面板 ===== -->
+      <div class="overview" id="todoPanel" style="display:none">
+        <div>
+          <div class="section-label">今日待办</div>
+          <div class="todo-input-wrap">
+            <input class="todo-input" id="todoInput" placeholder="添加一项任务，回车确认…" />
+            <button class="todo-add" id="todoAdd">添加</button>
+          </div>
+        </div>
+        <div class="todo-list" id="todoList"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // ---- 文件夹入口数据 ----
+  const entries = [
+    {name:'设计稿',     type:'文件夹', meta:'8 项 · 今天',   fav:true},
+    {name:'截图',       type:'文件夹', meta:'30 项 · 本周',  fav:true},
+    {name:'分镜课笔记', type:'笔记',   meta:'Obsidian · 3天前', fav:true},
+    {name:'IP 故事',     type:'笔记',   meta:'Obsidian · 本周', fav:false},
+    {name:'读书笔记',    type:'笔记',   meta:'Obsidian · 1周前', fav:false},
+    {name:'项目资料',    type:'文件夹', meta:'12 项 · 今天',  fav:false},
+    {name:'截图归档',    type:'文件夹', meta:'56 项',        fav:false},
+    {name:'发票 2026',   type:'文件',   meta:'xlsx · 本月',   fav:false},
+    {name:'备份 vault',  type:'文件夹', meta:'周五',         fav:false},
+  ];
+  const files = {
+    '项目资料':[{n:'设计稿_v3.psd', m:'14:32 · 48MB'},{n:'会议纪要.md', m:'今天 · Obsidian'},{n:'需求清单.xlsx', m:'昨天 · 12KB'},{n:'截图_0821.png', m:'本周 · 2.1MB'},{n:'交付说明.docx', m:'上周 · 30KB'}],
+    '设计稿':[{n:'主视觉_v2.fig', m:'今天 · 12MB'},{n:'icon_set.svg', m:'今天 · 88KB'},{n:'banner_1200.png', m:'本周 · 1.4MB'}],
+    '截图':[{n:'desktop_001.png', m:'本周 · 900KB'},{n:'workflow.png', m:'本周 · 1.1MB'},{n:'ref_art.jpg', m:'上周 · 3.2MB'}],
+    '分镜课笔记':[{n:'第8周_镜头拆解.md', m:'3天前 · Obsidian'},{n:'机位笔记.md', m:'本周 · Obsidian'}],
+    'IP 故事':[{n:'世界观设定.md', m:'本周 · Obsidian'},{n:'角色卡.md', m:'本周 · Obsidian'}],
+    '读书笔记':[{n:'设计中的设计.md', m:'1周前 · Obsidian'}],
+    '截图归档':[{n:'2026-08.zip', m:'56 项'}],
+    '发票 2026':[{n:'发票_0821.xlsx', m:'本月 · 22KB'}],
+    '备份 vault':[{n:'workhub_backup.zip', m:'周五 · 240MB'}],
+  };
+  const starSVG = '<svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.8.6-5.1 4.5 1.5 6.7L12 17.3 6 20.6l1.5-6.7L2.4 8.9l6.8-.6L12 2z"/></svg>';
+  const fileSVG = '<svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6V3Z"/><path d="M14 3v4h4"/></svg>';
+  const appSVG  = '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg>';
+  const urlSVG  = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>';
+
+  // ---- 文件夹：渲染 ----
+  function renderFolders(){
+    const fav = entries.filter(e=>e.fav).slice(0,5);
+    const all = entries.filter(e=>!e.fav);
+    const favRow = document.getElementById('favRow');
+    const allRow = document.getElementById('allRow');
+    favRow.innerHTML=''; allRow.innerHTML='';
+    document.getElementById('favEmpty').style.display = fav.length? 'none':'block';
+    fav.forEach(e=> favRow.appendChild(makeEntry(e,true)));
+    all.forEach(e=> allRow.appendChild(makeEntry(e,false)));
+  }
+  function makeEntry(e, isFav){
+    const d = document.createElement('div');
+    d.className='entry';
+    d.innerHTML = `<div class="ename">${e.name}</div><div class="emeta">${e.type} · ${e.meta}</div>
+      <div class="star ${isFav?'on':''}" title="${isFav?'取消收藏':'收藏到常用'}">${starSVG}</div>`;
+    d.addEventListener('click', ev=>{
+      if(ev.target.closest('.star')){ toggleFav(e.name); return; }
+      openDrawer(e.name);
+    });
+    return d;
+  }
+  function toggleFav(name){
+    const e = entries.find(x=>x.name===name);
+    if(!e.fav){
+      if(entries.filter(x=>x.fav).length>=5){ alert('常用入口最多 5 个，请先取消一个再收藏。'); return; }
+      e.fav = true;
+    } else { e.fav = false; }
+    renderFolders();
+  }
+  function openDrawer(name){
+    const list = files[name] || [{n:'(空文件夹)', m:''}];
+    document.getElementById('drawerTitle').textContent = name;
+    document.getElementById('drawerSub').textContent = list.length + ' 个项目 · 点击文件打开';
+    const fl = document.getElementById('fileList'); fl.innerHTML='';
+    list.forEach(f=>{
+      const r = document.createElement('div'); r.className='file-row';
+      r.innerHTML = `<div class="file-ico">${fileSVG}</div><div class="file-name">${f.n}</div><div class="file-meta">${f.m}</div>`;
+      r.addEventListener('click', ()=> alert('打开：'+name+' / '+f.n+'（原型演示）'));
+      fl.appendChild(r);
+    });
+    document.getElementById('drawer').classList.add('open');
+  }
+  function closeDrawer(){ document.getElementById('drawer').classList.remove('open'); }
+  document.getElementById('allHead').addEventListener('click', ()=>{
+    document.getElementById('allHead').classList.toggle('open');
+    document.getElementById('allBody').classList.toggle('open');
+  });
+
+  // ---- 启动页：软件 / 网址 ----
+  const apps = [
+    {name:'Photoshop', meta:'已安装'}, {name:'mpv 播放器', meta:'已安装'},
+    {name:'HandBrake', meta:'已安装'}, {name:'Obsidian', meta:'已安装'},
+    {name:'VS Code', meta:'已安装'}, {name:'微信', meta:'已安装'},
+    {name:'飞书', meta:'已安装'}, {name:'资源管理器', meta:'系统'},
+  ];
+  const urls = [
+    {name:'WorkBuddy', meta:'workbuddy.cn'}, {name:'GitHub', meta:'github.com'},
+    {name:'Obsidian Forum', meta:'forum.obsidian.md'}, {name:'Behance', meta:'behance.net'},
+    {name:'B 站', meta:'bilibili.com'}, {name:'飞书文档', meta:'docs.feishu.cn'},
+  ];
+  const plusSVG = '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';
+  function renderLaunch(){
+    const appRow = document.getElementById('appRow'); const urlRow = document.getElementById('urlRow');
+    appRow.innerHTML=''; urlRow.innerHTML='';
+    apps.forEach(a=>{
+      const c = document.createElement('div'); c.className='launch-card';
+      c.innerHTML = `<div class="lc-ico">${appSVG}</div><div class="lc-text"><div class="lc-name">${a.name}</div><div class="lc-meta">${a.meta}</div></div>`;
+      c.addEventListener('click', ()=> alert('拉起应用：'+a.name+'（原型演示）'));
+      appRow.appendChild(c);
+    });
+    urls.forEach(u=>{
+      const c = document.createElement('div'); c.className='launch-card';
+      c.innerHTML = `<div class="lc-ico">${urlSVG}</div><div class="lc-text"><div class="lc-name">${u.name}</div><div class="lc-meta">${u.meta}</div></div>`;
+      c.addEventListener('click', ()=> alert('打开网页：'+u.meta+'（原型演示）'));
+      urlRow.appendChild(c);
+    });
+    // 添加占位卡
+    const addApp = document.createElement('div'); addApp.className='add-card';
+    addApp.innerHTML = `${plusSVG}<span>添加软件</span>`; addApp.addEventListener('click', ()=> alert('添加软件（原型演示）'));
+    appRow.appendChild(addApp);
+    const addUrl = document.createElement('div'); addUrl.className='add-card';
+    addUrl.innerHTML = `${plusSVG}<span>添加书签</span>`; addUrl.addEventListener('click', ()=> alert('添加书签（原型演示）'));
+    urlRow.appendChild(addUrl);
+  }
+  document.getElementById('launcherInput').addEventListener('keydown', e=>{
+    if(e.key==='Enter' && e.target.value.trim()){ alert('启动：'+e.target.value.trim()+'（原型演示）'); e.target.value=''; }
+  });
+
+  // ---- 待办 ----
+  let todos = [
+    {name:'整理工作台 UI 风格提案', done:true},
+    {name:'审阅分镜课作业', done:false},
+    {name:'同步 Obsidian 索引', done:false},
+    {name:'回复飞书项目消息', done:false},
+  ];
+  function renderTodos(){
+    const list = document.getElementById('todoList'); list.innerHTML='';
+    todos.forEach((t,i)=>{
+      const it = document.createElement('div'); it.className='todo-item'+(t.done?' done':'');
+      it.innerHTML = `<div class="todo-check"></div><div class="todo-name">${t.name}</div>`;
+      it.addEventListener('click', ()=>{ todos[i].done=!todos[i].done; renderTodos(); });
+      list.appendChild(it);
+    });
+  }
+  function addTodo(){
+    const inp = document.getElementById('todoInput');
+    if(inp.value.trim()){ todos.push({name:inp.value.trim(), done:false}); inp.value=''; renderTodos(); }
+  }
+  document.getElementById('todoAdd').addEventListener('click', addTodo);
+  document.getElementById('todoInput').addEventListener('keydown', e=>{ if(e.key==='Enter') addTodo(); });
+
+  // ---- Tab 切换 ----
+  const tabMeta = {
+    folder:{t:'文件夹', h:'点击入口卡片查看内部文件'},
+    launch:{t:'启动',   h:'输入软件名或网址，回车启动'},
+    todo:{t:'待办',    h:'勾选完成，输入并回车新增'},
+  };
+  document.querySelectorAll('.nav-item').forEach(item=>{
+    item.addEventListener('click', ()=>{
+      document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+      item.classList.add('active');
+      const tab = item.dataset.tab;
+      document.getElementById('folderPanel').style.display = tab==='folder' ? 'flex':'none';
+      document.getElementById('drawer').style.display      = tab==='folder' ? 'flex':'none';
+      document.getElementById('launchPanel').style.display = tab==='launch' ? 'flex':'none';
+      document.getElementById('todoPanel').style.display   = tab==='todo'   ? 'flex':'none';
+      if(tab!=='folder') closeDrawer();
+      document.getElementById('pageTitle').textContent = tabMeta[tab].t;
+      document.getElementById('pageHint').textContent  = tabMeta[tab].h;
+    });
+  });
+
+  // ---- 主题 ----
+  document.getElementById('themeBtn').addEventListener('click', ()=>{
+    const cur = document.documentElement.getAttribute('data-theme');
+    const next = cur==='light' ? '' : 'light';
+    if(next) document.documentElement.setAttribute('data-theme','light'); else document.documentElement.removeAttribute('data-theme');
+    document.getElementById('themeLabel').textContent = next==='light' ? '浅色' : '深色';
+  });
+
+  renderFolders(); renderLaunch(); renderTodos();
+</script>
+</body>
+</html>

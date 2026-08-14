@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="preconnect" href="https://unpkg.com" />
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <script src="https://unpkg.com/@fortawesome/fontawesome-free@6.7.2/js/all.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    * {
+      scrollbar-width: none;
+      scrollbar-color: rgba(0, 0, 0, 0.2) transparent;
+    }
+  </style>
+</head>
+
+<body class="m-0 p-0 antialiased" data-theme="dark">
+
+<style>
+  :root {
+    --bg: #000000;
+    --surface: #0a0a0a;
+    --text: #ffffff;
+    --muted: #666666;
+    --muted-light: #888888;
+    --hairline: #333333;
+    --hairline-hover: #555555;
+    --primary: #4285f4;
+    --radius: 2px;
+  }
+  [data-theme="light"] {
+    --bg: #ffffff;
+    --surface: #fafafa;
+    --text: #000000;
+    --muted: #999999;
+    --muted-light: #666666;
+    --hairline: #e0e0e0;
+    --hairline-hover: #cccccc;
+    --primary: #1967d2;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    margin: 0;
+    min-height: 100vh;
+    overflow: hidden;
+  }
+  .app-shell {
+    display: flex;
+    height: 100vh;
+    width: 100%;
+  }
+  /* Sidebar */
+  .sidebar {
+    width: 240px;
+    min-width: 240px;
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid var(--hairline);
+    padding: 32px 24px 20px;
+    position: relative;
+  }
+  .sidebar-brand {
+    font-size: 13px;
+    color: var(--muted-light);
+    letter-spacing: 1px;
+    margin-bottom: 48px;
+    font-weight: 400;
+  }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    font-size: 14px;
+    color: var(--muted);
+    cursor: pointer;
+    transition: color 0.15s ease;
+    position: relative;
+    border: none;
+    background: none;
+    width: 100%;
+    text-align: left;
+  }
+  .nav-item:hover { color: var(--text); }
+  .nav-item.active {
+    color: var(--text);
+  }
+  .nav-item.active::before {
+    content: '';
+    position: absolute;
+    left: -24px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 1px;
+    height: 20px;
+    background: var(--text);
+  }
+  .nav-item i { width: 18px; text-align: center; font-size: 15px; }
+  .sidebar-bottom {
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .quick-input {
+    background: none;
+    border: none;
+    border-bottom: 1px solid var(--hairline);
+    color: var(--text);
+    font-size: 13px;
+    padding: 8px 0;
+    outline: none;
+    width: 100%;
+    transition: border-color 0.15s ease;
+  }
+  .quick-input:focus { border-color: var(--hairline-hover); }
+  .quick-input::placeholder { color: var(--muted); }
+  .sidebar-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .sidebar-footer-text { font-size: 11px; color: var(--muted); }
+  .theme-toggle {
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 14px;
+    padding: 4px;
+    transition: color 0.15s ease;
+  }
+  .theme-toggle:hover { color: var(--text); }
+
+  /* Main area */
+  .main-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 48px 56px;
+    transition: padding-right 0.2s ease;
+    position: relative;
+  }
+  .main-area.drawer-open {
+    padding-right: 476px;
+  }
+
+  /* Tab content */
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* Section label */
+  .section-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 2.5px;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+  /* Hero */
+  .hero-title {
+    font-size: 52px;
+    font-weight: 500;
+    color: var(--text);
+    margin: 0 0 8px;
+    line-height: 1.1;
+  }
+  .hero-eyebrow {
+    font-size: 13px;
+    color: var(--muted-light);
+    margin-bottom: 4px;
+  }
+  .hero-meta {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .hero-path {
+    font-size: 12px;
+    color: #444444;
+    margin-bottom: 20px;
+  }
+  [data-theme="light"] .hero-path { color: #aaaaaa; }
+  .btn-open {
+    display: inline-block;
+    border: 1px solid var(--hairline);
+    color: var(--text);
+    font-size: 13px;
+    padding: 8px 20px;
+    border-radius: var(--radius);
+    cursor: pointer;
+    background: none;
+    transition: border-color 0.15s ease;
+    text-decoration: none;
+  }
+  .btn-open:hover { border-color: var(--text); }
+  .section-divider {
+    border: none;
+    border-top: 1px solid var(--hairline);
+    margin: 48px 0;
+  }
+
+  /* Entry grid */
+  .entry-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 16px;
+  }
+  .entry-card {
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius);
+    padding: 20px;
+    cursor: pointer;
+    transition: border-color 0.15s ease;
+    position: relative;
+  }
+  .entry-card:hover { border-color: var(--hairline-hover); }
+  .entry-card-name {
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+  .entry-card-meta {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .entry-card .star-btn {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 14px;
+    transition: color 0.15s ease;
+    padding: 2px;
+  }
+  .entry-card .star-btn:hover { color: var(--text); }
+  .entry-card .star-btn.starred { color: var(--primary); }
+  .entry-card.add-card {
+    border-style: dashed;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .entry-card.add-card:hover { border-color: var(--hairline-hover); color: var(--muted-light); }
+
+  /* Collapse toggle */
+  .collapse-toggle {
+    font-size: 13px;
+    color: var(--muted);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+    transition: color 0.15s ease;
+    margin-top: 24px;
+    display: inline-block;
+  }
+  .collapse-toggle:hover { color: var(--text); }
+
+  /* Drawer */
+  .drawer-overlay {
+    position: fixed;
+    top: 0;
+    right: 0;
+    width: 420px;
+    height: 100vh;
+    background: var(--surface);
+    border-left: 1px solid var(--hairline);
+    transform: translateX(100%);
+    transition: transform 0.2s ease;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    padding: 32px 28px;
+    overflow-y: auto;
+  }
+  .drawer-overlay.open { transform: translateX(0); }
+  .drawer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+  }
+  .drawer-close {
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 0.15s ease;
+  }
+  .drawer-close:hover { color: var(--text); }
+  .drawer-close svg { width: 18px; height: 18px; stroke-width: 1.5; }
+  .drawer-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid var(--hairline);
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 12px;
+    color: var(--muted-light);
+    background: none;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease;
+    margin-bottom: 0;
+    width: fit-content;
+  }
+  .drawer-back:hover { border-color: var(--text); color: var(--text); }
+  .drawer-title {
+    font-size: 26px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .drawer-subtitle {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 24px;
+  }
+  .drawer-divider {
+    border: none;
+    border-top: 1px solid var(--hairline);
+    margin: 0 0 16px;
+  }
+  .file-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 0;
+    transition: color 0.15s ease;
+    cursor: default;
+  }
+  .file-row:hover .file-name { color: #cccccc; }
+  [data-theme="light"] .file-row:hover .file-name { color: #333333; }
+  .file-icon { color: var(--muted); font-size: 15px; width: 18px; text-align: center; }
+  .file-name { font-size: 14px; color: var(--text); flex: 1; transition: color 0.15s ease; }
+  .file-time { font-size: 12px; color: var(--muted); }
+
+  /* Launch tab */
+  .launch-search {
+    background: none;
+    border: none;
+    border-bottom: 1px solid var(--hairline);
+    color: var(--text);
+    font-size: 22px;
+    padding: 12px 0;
+    outline: none;
+    width: 100%;
+    margin-bottom: 48px;
+    transition: border-color 0.15s ease;
+    font-weight: 400;
+  }
+  .launch-search:focus { border-color: var(--hairline-hover); }
+  .launch-search::placeholder { color: var(--muted); font-weight: 400; }
+  .launch-card {
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    cursor: pointer;
+    transition: border-color 0.15s ease;
+    position: relative;
+  }
+  .launch-card:hover { border-color: var(--hairline-hover); }
+  .launch-card-name { font-size: 15px; color: var(--text); font-weight: 500; margin-bottom: 4px; }
+  .launch-card-desc { font-size: 12px; color: var(--muted); }
+  .launch-card .star-btn {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 13px;
+    transition: color 0.15s ease;
+  }
+  .launch-card .star-btn:hover { color: var(--text); }
+  .launch-card .star-btn.starred { color: var(--primary); }
+
+  /* Todo tab */
+  .todo-input {
+    background: none;
+    border: none;
+    border-bottom: 1px solid var(--hairline);
+    color: var(--text);
+    font-size: 22px;
+    padding: 12px 0;
+    outline: none;
+    width: 100%;
+    margin-bottom: 32px;
+    transition: border-color 0.15s ease;
+    font-weight: 400;
+  }
+  .todo-input:focus { border-color: var(--hairline-hover); }
+  .todo-input::placeholder { color: var(--muted); font-weight: 400; }
+  .todo-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 0;
+    border-bottom: 1px solid #222222;
+    position: relative;
+    cursor: grab;
+    transition: color 0.15s ease;
+  }
+  [data-theme="light"] .todo-item { border-bottom-color: #f0f0f0; }
+  .todo-item:hover .todo-text { color: #cccccc; }
+  [data-theme="light"] .todo-item:hover .todo-text { color: #333333; }
+  .todo-item:hover .todo-delete,
+  .todo-item:hover .todo-drag { opacity: 1; }
+  .todo-item.done .todo-text {
+    text-decoration: line-through;
+    color: var(--muted);
+  }
+  .todo-item.done:hover .todo-text { color: var(--muted-light); }
+  .todo-checkbox {
+    width: 16px;
+    height: 16px;
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: border-color 0.15s ease;
+  }
+  .todo-checkbox:hover { border-color: var(--text); }
+  .todo-checkbox.checked::after {
+    content: '✓';
+    font-size: 11px;
+    color: var(--text);
+    line-height: 1;
+  }
+  .todo-text {
+    font-size: 15px;
+    color: var(--text);
+    flex: 1;
+    transition: color 0.15s ease;
+  }
+  .todo-drag {
+    opacity: 0;
+    color: var(--muted);
+    font-size: 12px;
+    cursor: grab;
+    transition: opacity 0.15s ease;
+    padding: 4px;
+  }
+  .todo-delete {
+    opacity: 0;
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 14px;
+    transition: opacity 0.15s ease, color 0.15s ease;
+    padding: 4px;
+  }
+  .todo-delete:hover { color: var(--text); }
+  .todo-status {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 24px;
+  }
+  .todo-item.dragging { opacity: 0.4; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--hairline); border-radius: 2px; }
+</style>
+
+<div class="app-shell">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">工作台</div>
+    <nav>
+      <button class="nav-item active" data-tab="folders" onclick="switchTab('folders')">
+        <i data-lucide="folder"></i> 文件夹
+      </button>
+      <button class="nav-item" data-tab="launch" onclick="switchTab('launch')">
+        <i data-lucide="rocket"></i> 启动
+      </button>
+      <button class="nav-item" data-tab="todo" onclick="switchTab('todo')">
+        <i data-lucide="check-square"></i> 待办
+      </button>
+    </nav>
+    <div class="sidebar-bottom">
+      <input class="quick-input" id="quickInput" placeholder="速记…按回车存入待办" onkeydown="handleQuickInput(event)" />
+      <div class="sidebar-footer">
+        <span class="sidebar-footer-text">本地 · 零账号</span>
+        <button class="theme-toggle" onclick="toggleTheme()" title="切换主题">
+          <i data-lucide="sun" style="width:14px;height:14px;"></i>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main-area" id="mainArea">
+    <!-- Folders Tab -->
+    <div class="tab-content active" id="tab-folders">
+      <!-- Hero: Recent -->
+      <div class="section-label">最近打开</div>
+      <p class="hero-eyebrow">继续上次</p>
+      <h1 class="hero-title">项目资料</h1>
+      <p class="hero-meta">12 项 · 今天 14:32 修改</p>
+      <p class="hero-path">F:\workbench\projects</p>
+      <button class="btn-open" onclick="openDrawer('项目资料')">打开 →</button>
+
+      <hr class="section-divider" />
+
+      <!-- Favorites -->
+      <div class="section-label">常用入口</div>
+      <div class="entry-grid" id="favGrid"></div>
+
+      <hr class="section-divider" />
+
+      <!-- All entries -->
+      <button class="collapse-toggle" id="allEntriesToggle" onclick="toggleAllEntries()">全部入口 →</button>
+      <div id="allEntriesSection" style="display:none; margin-top:20px;">
+        <div class="entry-grid" id="allGrid"></div>
+      </div>
+    </div>
+
+    <!-- Launch Tab -->
+    <div class="tab-content" id="tab-launch">
+      <input class="launch-search" id="launchSearch" placeholder="打开软件或输入网址，回车启动…" onkeydown="handleLaunchSearch(event)" />
+
+      <div class="section-label">常用软件</div>
+      <div class="entry-grid" id="favSoftwareGrid"></div>
+      <button class="collapse-toggle" id="allSoftwareToggle" onclick="toggleAllSoftware()">全部软件 →</button>
+      <div id="allSoftwareSection" style="display:none; margin-top:20px;">
+        <div class="entry-grid" id="allSoftwareGrid"></div>
+      </div>
+
+      <hr class="section-divider" />
+
+      <div class="section-label">常用网址</div>
+      <div class="entry-grid" id="favUrlGrid"></div>
+      <button class="collapse-toggle" id="allUrlToggle" onclick="toggleAllUrl()">全部网址 →</button>
+      <div id="allUrlSection" style="display:none; margin-top:20px;">
+        <div class="entry-grid" id="allUrlGrid"></div>
+      </div>
+    </div>
+
+    <!-- Todo Tab -->
+    <div class="tab-content" id="tab-todo">
+      <input class="todo-input" id="todoInput" placeholder="随手记，回车即存…" onkeydown="handleTodoInput(event)" />
+      <div id="todoList"></div>
+      <div class="todo-status" id="todoStatus"></div>
+    </div>
+  </main>
+
+  <!-- Drawer -->
+  <div class="drawer-overlay" id="drawer">
+    <div class="drawer-head">
+      <button class="drawer-back" onclick="closeDrawer()">← 文件夹</button>
+      <button class="drawer-close" onclick="closeDrawer()" title="关闭">
+        <i data-lucide="x" style="width:18px;height:18px;"></i>
+      </button>
+    </div>
+    <div class="drawer-title" id="drawerTitle"></div>
+    <div class="drawer-subtitle" id="drawerSubtitle"></div>
+    <hr class="drawer-divider" />
+    <div id="drawerFiles"></div>
+  </div>
+</div>
+
+<script>
+// Data
+const folders = [
+  { name: '设计稿', type: '文件夹', count: 6, time: '昨天', fav: true, files: [
+    { name: '首页改版-v3.fig', time: '昨天 18:20' },
+    { name: '组件库更新.sketch', time: '前天' },
+    { name: '色彩规范.pdf', time: '上周三' }
+  ]},
+  { name: '截图', type: '文件夹', count: 24, time: '今天', fav: true, files: [
+    { name: 'bug-复现截图.png', time: '今天 09:15' },
+    { name: '需求评审-白板.png', time: '昨天' },
+    { name: '竞品分析截图.jpg', time: '前天' },
+    { name: '流程图草稿.png', time: '上周' }
+  ]},
+  { name: '分镜课笔记', type: '文件夹', count: 4, time: '周一', fav: true, files: [
+    { name: '第7课-镜头语言.md', time: '周一 21:00' },
+    { name: '第6课-节奏.md', time: '上周五' },
+    { name: '分镜练习-咖啡店.psd', time: '上周三' }
+  ]},
+  { name: 'IP故事', type: '文件夹', count: 3, time: '周日', fav: true, files: [
+    { name: '角色设定-小狐.md', time: '周日 14:30' },
+    { name: '世界观草稿.docx', time: '上周六' },
+    { name: '故事线v2.md', time: '上上周' }
+  ]},
+  { name: '读书笔记', type: '文件夹', count: 11, time: '上周', fav: true, files: [
+    { name: '《设计心理学》摘录.md', time: '上周四' },
+    { name: '《清单革命》笔记.md', time: '两周前' },
+    { name: '《认知觉醒》标注.pdf', time: '三周前' },
+    { name: '2024书单.md', time: '上月' }
+  ]},
+  { name: '项目资料', type: '文件夹', count: 12, time: '今天', fav: true, files: [
+    { name: '需求文档v4.docx', time: '今天 14:32' },
+    { name: '接口文档.md', time: '今天 10:00' },
+    { name: '排期表.xlsx', time: '昨天' },
+    { name: '会议纪要-0612.md', time: '前天' },
+    { name: '技术方案.md', time: '上周' }
+  ]},
+  { name: '截图归档', type: '文件夹', count: 58, time: '上周', fav: true, files: [
+    { name: '202406-归档.zip', time: '上周五' },
+    { name: '202405-归档.zip', time: '上月' },
+    { name: '旧截图-待清理/', time: '两个月前' }
+  ]},
+  { name: '发票2026', type: '文件夹', count: 7, time: '上月', fav: true, files: [
+    { name: '电子发票-京东0601.pdf', time: '上月' },
+    { name: '出租车票-报销.jpg', time: '上月' },
+    { name: '年度汇总.xlsx', time: '两个月前' }
+  ]},
+  { name: '备份vault', type: '文件夹', count: 200, time: '两周前', fav: false, files: [
+    { name: 'obsidian-backup-0610.zip', time: '两周前' },
+    { name: 'notion-export-0601.zip', time: '上月' },
+    { name: 'logseq-graph.zip', time: '两个月前' }
+  ]}
+];
+
+const software = [
+  { name: 'VS Code', desc: '代码编辑器', fav: true },
+  { name: 'Figma', desc: '设计工具', fav: true },
+  { name: 'Obsidian', desc: '笔记系统', fav: true },
+  { name: 'Terminal', desc: '终端', fav: true },
+  { name: 'Chrome', desc: '浏览器', fav: true },
+  { name: 'Notion', desc: '协作文档', fav: false },
+  { name: 'Slack', desc: '团队通讯', fav: false },
+  { name: 'Spotify', desc: '音乐', fav: false }
+];
+
+const urls = [
+  { name: 'GitHub', desc: 'github.com', fav: true },
+  { name: 'ChatGPT', desc: 'chat.openai.com', fav: true },
+  { name: 'Dribbble', desc: 'dribbble.com', fav: true },
+  { name: 'V2EX', desc: 'v2ex.com', fav: true },
+  { name: '即刻', desc: 'okjike.com', fav: true },
+  { name: 'Hacker News', desc: 'news.ycombinator.com', fav: false }
+];
+
+let todos = [
+  { text: '整理工作台UI风格提案', done: true },
+  { text: '晚上看一集分镜课回放', done: false },
+  { text: '给飞书项目回个消息', done: false }
+];
+
+// Tab switching
+function switchTab(tab) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  document.querySelector(`[data-tab="${tab}"]`).classList.add('active');
+  closeDrawer();
+}
+
+// Theme toggle
+function toggleTheme() {
+  const body = document.body;
+  const current = body.getAttribute('data-theme');
+  body.setAttribute('data-theme', current === 'dark' ? 'light' : 'dark');
+}
+
+// Render folder entries
+function renderFolders() {
+  const favs = folders.filter(f => f.fav);
+  const favGrid = document.getElementById('favGrid');
+  favGrid.innerHTML = favs.map((f, i) => `
+    <div class="entry-card" onclick="openDrawer('${f.name}')">
+      <button class="star-btn starred" onclick="event.stopPropagation(); toggleFav(${folders.indexOf(f)})">
+        <i data-lucide="star" style="width:14px;height:14px;"></i>
+      </button>
+      <div class="entry-card-name">${f.name}</div>
+      <div class="entry-card-meta">${f.type} · ${f.count} 项 · ${f.time}</div>
+    </div>
+  `).join('');
+
+  const allGrid = document.getElementById('allGrid');
+  const nonFavs = folders.filter(f => !f.fav);
+  allGrid.innerHTML = nonFavs.map((f, i) => `
+    <div class="entry-card" onclick="openDrawer('${f.name}')">
+      <button class="star-btn" onclick="event.stopPropagation(); toggleFav(${folders.indexOf(f)})">
+        <i data-lucide="star" style="width:14px;height:14px;"></i>
+      </button>
+      <div class="entry-card-name">${f.name}</div>
+      <div class="entry-card-meta">${f.type} · ${f.count} 项 · ${f.time}</div>
+    </div>
+  `).join('') + `<div class="entry-card add-card" onclick="alert('添加入口功能（模拟）')">+ 添加入口</div>`;
+
+  if (typeof lucide !== 'undefined') lucide.createIcons();
+}
+
+function toggleFav(index) {
+  const favCount = folders.filter(f => f.fav).length;
+  if (!folders[index].fav && favCount >= 8) {
+    alert('常用入口最多保留 8 个');
+    return;
+  }
+  folders[index].fav = !folders[index].fav;
+  renderFolders();
+}
+
+function toggleAllEntries() {
+  const sec = document.getElementById('allEntriesSection');
+  const btn = document.getElementById('allEntriesToggle');
+  if (sec.style.display === 'none') {
+    sec.style.display = 'block';
+    btn.textContent = '收起全部入口 ↑';
+  } else {
+    sec.style.display = 'none';
+    btn.textContent = '全部入口 →';
+  }
+}
+
+// Drawer
+function openDrawer(name) {
+  const folder = folders.find(f => f.name === name);
+  if (!folder) return;
+  document.getElementById('drawerTitle').textContent = folder.name;
+  document.getElementById('drawerSubtitle').textContent = `${folder.count} 项 · 最近修改 ${folder.time}`;
+  document.getElementById('drawerFiles').innerHTML = folder.files.map(f => `
+    <div class="file-row">
+      <i data-lucide="file-text" class="file-icon" style="width:16px;height:16px;"></i>
+      <span class="file-name">${f.name}</span>
+      <span class="file-time">${f.time}</span>
+    </div>
+  `).join('');
+  document.getElementById('drawer').classList.add('open');
+  document.getElementById('mainArea').classList.add('drawer-open');
+  if (typeof lucide !== 'undefined') lucide.createIcons();
+}
+
+function closeDrawer() {
+  document.getElementById('drawer').classList.remove('open');
+  document.getElementById('mainArea').classList.remove('drawer-open');
+}
+
+// Launch tab
+function renderLaunch() {
+  const favSw = software.filter(s => s.fav);
+  const nonFavSw = software.filter(s => !s.fav);
+  document.getElementById('favSoftwareGrid').innerHTML = favSw.map(s => `
+    <div class="launch-card">
+      <button class="star-btn starred" onclick="toggleSoftwareFav('${s.name}')">
+        <i data-lucide="star" style="width:13px;height:13px;"></i>
+      </button>
+      <div class="launch-card-name">${s.name}</div>
+      <div class="launch-card-desc">${s.desc}</div>
+    </div>
+  `).join('');
+  document.getElementById('allSoftwareGrid').innerHTML = nonFavSw.map(s => `
+    <div class="launch-card">
+      <button class="star-btn" onclick="toggleSoftwareFav('${s.name}')">
+        <i data-lucide="star" style="width:13px;height:13px;"></i>
+      </button>
+      <div class="launch-card-name">${s.name}</div>
+      <div class="launch-card-desc">${s.desc}</div>
+    </div>
+  `).join('');
+
+  const favU = urls.filter(u => u.fav);
+  const nonFavU = urls.filter(u => !u.fav);
+  document.getElementById('favUrlGrid').innerHTML = favU.map(u => `
+    <div class="launch-card">
+      <button class="star-btn starred" onclick="toggleUrlFav('${u.name}')">
+        <i data-lucide="star" style="width:13px;height:13px;"></i>
+      </button>
+      <div class="launch-card-name">${u.name}</div>
+      <div class="launch-card-desc">${u.desc}</div>
+    </div>
+  `).join('');
+  document.getElementById('allUrlGrid').innerHTML = nonFavU.map(u => `
+    <div class="launch-card">
+      <button class="star-btn" onclick="toggleUrlFav('${u.name}')">
+        <i data-lucide="star" style="width:13px;height:13px;"></i>
+      </button>
+      <div class="launch-card-name">${u.name}</div>
+      <div class="launch-card-desc">${u.desc}</div>
+    </div>
+  `).join('');
+
+  if (typeof lucide !== 'undefined') lucide.createIcons();
+}
+
+function toggleSoftwareFav(name) {
+  const item = software.find(s => s.name === name);
+  const favCount = software.filter(s => s.fav).length;
+  if (!item.fav && favCount >= 5) { alert('常用软件最多 5 个'); return; }
+  item.fav = !item.fav;
+  renderLaunch();
+}
+
+function toggleUrlFav(name) {
+  const item = urls.find(u => u.name === name);
+  const favCount = urls.filter(u => u.fav).length;
+  if (!item.fav && favCount >= 5) { alert('常用网址最多 5 个'); return; }
+  item.fav = !item.fav;
+  renderLaunch();
+}
+
+function toggleAllSoftware() {
+  const sec = document.getElementById('allSoftwareSection');
+  const btn = document.getElementById('allSoftwareToggle');
+  if (sec.style.display === 'none') { sec.style.display = 'block'; btn.textContent = '收起全部软件 ↑'; }
+  else { sec.style.display = 'none'; btn.textContent = '全部软件 →'; }
+}
+
+function toggleAllUrl() {
+  const sec = document.getElementById('allUrlSection');
+  const btn = document.getElementById('allUrlToggle');
+  if (sec.style.display === 'none') { sec.style.display = 'block'; btn.textContent = '收起全部网址 ↑'; }
+  else { sec.style.display = 'none'; btn.textContent = '全部网址 →'; }
+}
+
+function handleLaunchSearch(e) {
+  if (e.key === 'Enter') {
+    const val = e.target.value.trim();
+    if (val) { alert(`启动: ${val}`); e.target.value = ''; }
+  }
+}
+
+// Todo
+function renderTodos() {
+  const list = document.getElementById('todoList');
+  list.innerHTML = todos.map((t, i) => `
+    <div class="todo-item ${t.done ? 'done' : ''}" draggable="true" data-index="${i}"
+      ondragstart="dragStart(event)" ondragover="dragOver(event)" ondrop="drop(event)" ondragend="dragEnd(event)">
+      <span class="todo-drag">⋮⋮</span>
+      <div class="todo-checkbox ${t.done ? 'checked' : ''}" onclick="toggleTodo(${i})"></div>
+      <span class="todo-text">${t.text}</span>
+      <button class="todo-delete" onclick="deleteTodo(${i})">✕</button>
+    </div>
+  `).join('');
+  const doneCount = todos.filter(t => t.done).length;
+  document.getElementById('todoStatus').textContent = `${todos.length} 项待办 · ${doneCount} 项已完成`;
+}
+
+function handleTodoInput(e) {
+  if (e.key === 'Enter') {
+    const val = e.target.value.trim();
+    if (val) {
+      todos.push({ text: val, done: false });
+      e.target.value = '';
+      renderTodos();
+    }
+  }
+}
+
+function toggleTodo(i) { todos[i].done = !todos[i].done; renderTodos(); }
+function deleteTodo(i) { todos.splice(i, 1); renderTodos(); }
+
+// Drag and drop
+let dragIndex = null;
+function dragStart(e) {
+  dragIndex = +e.currentTarget.dataset.index;
+  e.currentTarget.classList.add('dragging');
+}
+function dragOver(e) { e.preventDefault(); }
+function drop(e) {
+  e.preventDefault();
+  const dropIndex = +e.currentTarget.dataset.index;
+  if (dragIndex !== null && dragIndex !== dropIndex) {
+    const item = todos.splice(dragIndex, 1)[0];
+    todos.splice(dropIndex, 0, item);
+    renderTodos();
+  }
+}
+function dragEnd(e) {
+  e.currentTarget.classList.remove('dragging');
+  dragIndex = null;
+}
+
+// Quick input
+function handleQuickInput(e) {
+  if (e.key === 'Enter') {
+    const input = e.target;
+    const val = input.value.trim();
+    if (val) {
+      todos.push({ text: val, done: false });
+      input.value = '';
+      input.placeholder = '已记 ✓';
+      setTimeout(() => { input.placeholder = '速记…按回车存入待办'; }, 1200);
+      renderTodos();
+    }
+  }
+}
+
+// Init
+renderFolders();
+renderLaunch();
+renderTodos();
+openDrawer('项目资料');
+</script>
+</body>
+<script>if (window.lucide) lucide.createIcons();</script>
+</html>

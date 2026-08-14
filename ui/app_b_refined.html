@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>工作台 · 安静启动台（方案B细化）</title>
+<style>
+  :root{
+    --canvas:#1d1d1f;
+    --surface:#26262a;
+    --ink:#f5f5f7;
+    --muted:#9a9aa0;
+    --hairline:#38383d;
+    --primary:#4d94e0;
+    --primary-ink:#0e1116;
+  }
+  [data-theme="light"]{
+    --canvas:#ffffff;
+    --surface:#f5f5f7;
+    --ink:#1d1d1f;
+    --muted:#7a7a7a;
+    --hairline:#e0e0e0;
+    --primary:#0066cc;
+    --primary-ink:#ffffff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:var(--canvas);
+    color:var(--ink);
+    font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;
+    font-size:15px;
+    line-height:1.5;
+  }
+  .app{max-width:1000px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+
+  /* 顶栏 */
+  .topbar{
+    height:56px;flex:0 0 56px;
+    display:flex;align-items:center;justify-content:space-between;
+    padding:0 32px;
+    border-bottom:1px solid var(--hairline);
+  }
+  .brand{font-size:17px;font-weight:600;letter-spacing:-0.2px}
+  .top-right{display:flex;align-items:center;gap:20px}
+  .zero{font-size:13px;color:var(--muted)}
+  .theme-toggle{
+    width:32px;height:32px;border-radius:9999px;
+    border:1px solid var(--hairline);background:var(--surface);
+    display:flex;align-items:center;justify-content:center;cursor:pointer;
+  }
+  .theme-toggle svg{width:16px;height:16px;stroke:var(--ink)}
+
+  /* Tab 栏 */
+  .tabbar{
+    height:52px;flex:0 0 52px;
+    display:flex;align-items:stretch;gap:36px;
+    padding:0 32px;
+    border-bottom:1px solid var(--hairline);
+  }
+  .tab{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+    background:none;border:none;cursor:pointer;
+    font-family:inherit;font-size:15px;color:var(--muted);
+    padding:0 2px;
+  }
+  .tab.active{color:var(--ink);font-weight:600}
+  .tab .ul{width:100%;height:2px;background:transparent;border-radius:2px}
+  .tab.active .ul{background:var(--primary)}
+
+  /* 舞台 */
+  .stage{flex:1;padding:56px 32px 80px}
+  .panel{display:none}
+  .panel.active{display:block}
+
+  /* hero：每个 Tab 的唯一焦点 */
+  .hero-file{
+    background:var(--surface);
+    border:1px solid var(--hairline);
+    display:flex;align-items:center;justify-content:space-between;gap:24px;
+    padding:28px 32px;margin-bottom:48px;
+  }
+  .hero-kicker{font-size:12px;font-weight:500;letter-spacing:1px;color:var(--muted);text-transform:uppercase;margin-bottom:8px}
+  .hero-title{font-size:26px;font-weight:600;letter-spacing:-0.5px}
+  .hero-sub{font-size:13px;color:var(--muted);margin-top:6px}
+  .hero-input{margin-bottom:48px}
+  .hero-input input{
+    width:100%;height:56px;
+    background:var(--surface);border:1px solid var(--hairline);border-radius:0;
+    color:var(--ink);font-family:inherit;font-size:16px;
+    padding:0 20px;outline:none;
+    transition:border-color .15s ease;
+  }
+  .hero-input input::placeholder{color:var(--muted)}
+  .hero-input input:focus{border-color:var(--primary)}
+
+  /* 按钮 */
+  .btn-primary{
+    height:40px;padding:0 24px;border:none;border-radius:9999px;
+    background:var(--primary);color:var(--primary-ink);
+    font-family:inherit;font-size:15px;cursor:pointer;white-space:nowrap;
+  }
+
+  /* 安静列表 */
+  .list-label{font-size:12px;font-weight:500;letter-spacing:1px;color:var(--muted);text-transform:uppercase;margin-bottom:4px}
+  .row{
+    display:flex;align-items:center;gap:16px;
+    min-height:56px;padding:12px 4px;
+    border-bottom:1px solid var(--hairline);
+  }
+  .row:last-child{border-bottom:none}
+  .row-name{font-size:16px;flex:1}
+  .row-meta{font-size:13px;color:var(--muted);min-width:120px;text-align:right}
+  .row-go{font-size:14px;color:var(--primary);min-width:56px;text-align:right;cursor:pointer}
+  .row-check{
+    width:20px;height:20px;flex:0 0 20px;border:1.5px solid var(--hairline);border-radius:4px;
+    display:flex;align-items:center;justify-content:center;cursor:pointer;
+  }
+  .row-check svg{width:13px;height:13px;stroke:var(--primary);opacity:0}
+  .row.done .row-check{border-color:var(--primary);background:var(--primary)}
+  .row.done .row-check svg{opacity:1;stroke:var(--primary-ink)}
+  .row.done .row-name{color:var(--muted);text-decoration:line-through}
+  .row-tag{font-size:12px;color:var(--muted);border:1px solid var(--hairline);border-radius:9999px;padding:2px 10px;margin-left:auto}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">工作台</div>
+    <div class="top-right">
+      <span class="zero">本地 · 零账号</span>
+      <div class="theme-toggle" id="themeToggle" title="切换深浅">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.6"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"/></svg>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabbar">
+    <button class="tab active" data-target="folder"><span>文件夹</span><span class="ul"></span></button>
+    <button class="tab" data-target="app"><span>软件</span><span class="ul"></span></button>
+    <button class="tab" data-target="url"><span>网址</span><span class="ul"></span></button>
+    <button class="tab" data-target="todo"><span>待办</span><span class="ul"></span></button>
+  </nav>
+
+  <main class="stage">
+    <!-- 文件夹 -->
+    <section class="panel active" data-panel="folder">
+      <div class="hero-file">
+        <div>
+          <div class="hero-kicker">继续上次</div>
+          <div class="hero-title">项目资料</div>
+          <div class="hero-sub">文件夹 · 12 项</div>
+        </div>
+        <button class="btn-primary">打开</button>
+      </div>
+      <div class="list">
+        <div class="list-label">最近</div>
+        <div class="row"><span class="row-name">设计稿</span><span class="row-meta">文件夹 · 8 项</span><span class="row-go">打开 ›</span></div>
+        <div class="row"><span class="row-name">分镜课笔记</span><span class="row-meta">笔记 · Obsidian</span><span class="row-go">打开 ›</span></div>
+        <div class="row"><span class="row-name">截图</span><span class="row-meta">文件夹 · 30 项</span><span class="row-go">打开 ›</span></div>
+        <div class="row"><span class="row-name">IP 故事</span><span class="row-meta">笔记 · Obsidian</span><span class="row-go">打开 ›</span></div>
+      </div>
+    </section>
+
+    <!-- 软件 -->
+    <section class="panel" data-panel="app">
+      <div class="hero-input">
+        <input type="text" placeholder="输入名称，快速启动应用…" autofocus>
+      </div>
+      <div class="list">
+        <div class="list-label">常用</div>
+        <div class="row"><span class="row-name">Obsidian</span><span class="row-meta">笔记</span><span class="row-go">启动 ›</span></div>
+        <div class="row"><span class="row-name">VS Code</span><span class="row-meta">编辑</span><span class="row-go">启动 ›</span></div>
+        <div class="row"><span class="row-name">Photoshop</span><span class="row-meta">设计</span><span class="row-go">启动 ›</span></div>
+        <div class="row"><span class="row-name">mpv 播放器</span><span class="row-meta">影音</span><span class="row-go">启动 ›</span></div>
+        <div class="row"><span class="row-name">资源管理器</span><span class="row-meta">系统</span><span class="row-go">启动 ›</span></div>
+      </div>
+    </section>
+
+    <!-- 网址 -->
+    <section class="panel" data-panel="url">
+      <div class="hero-input">
+        <input type="text" placeholder="输入或粘贴网址，回车打开…">
+      </div>
+      <div class="list">
+        <div class="list-label">书签</div>
+        <div class="row"><span class="row-name">WorkBuddy</span><span class="row-meta">workbuddy.cn</span><span class="row-go">访问 ›</span></div>
+        <div class="row"><span class="row-name">GitHub</span><span class="row-meta">github.com</span><span class="row-go">访问 ›</span></div>
+        <div class="row"><span class="row-name">Obsidian Forum</span><span class="row-meta">forum.obsidian.md</span><span class="row-go">访问 ›</span></div>
+        <div class="row"><span class="row-name">飞书文档</span><span class="row-meta">docs.feishu.cn</span><span class="row-go">访问 ›</span></div>
+        <div class="row"><span class="row-name">B 站</span><span class="row-meta">bilibili.com</span><span class="row-go">访问 ›</span></div>
+      </div>
+    </section>
+
+    <!-- 待办 -->
+    <section class="panel" data-panel="todo">
+      <div class="hero-input">
+        <input type="text" id="todoInput" placeholder="添加一项任务，回车记录…">
+      </div>
+      <div class="list" id="todoList">
+        <div class="list-label">今日</div>
+        <div class="row done"><span class="row-check"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.4"><path d="M5 12l5 5 9-11"/></svg></span><span class="row-name">整理工作台 UI 风格提案</span><span class="row-tag">设计</span></div>
+        <div class="row"><span class="row-check"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.4"><path d="M5 12l5 5 9-11"/></svg></span><span class="row-name">审阅分镜课作业</span><span class="row-tag">今天 14:00</span></div>
+        <div class="row"><span class="row-check"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.4"><path d="M5 12l5 5 9-11"/></svg></span><span class="row-name">同步 Obsidian 索引</span><span class="row-tag">今天 16:30</span></div>
+        <div class="row"><span class="row-check"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.4"><path d="M5 12l5 5 9-11"/></svg></span><span class="row-name">回复飞书项目消息</span><span class="row-tag">明天</span></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+  // Tab 切换
+  const tabs = document.querySelectorAll('.tab');
+  const panels = document.querySelectorAll('.panel');
+  tabs.forEach(t => t.addEventListener('click', () => {
+    tabs.forEach(x => x.classList.remove('active'));
+    panels.forEach(p => p.classList.remove('active'));
+    t.classList.add('active');
+    document.querySelector('[data-panel="'+t.dataset.target+'"]').classList.add('active');
+    const inp = document.querySelector('[data-panel="'+t.dataset.target+'"] .hero-input input');
+    if (inp) setTimeout(() => inp.focus(), 50);
+  }));
+
+  // 深浅切换
+  const toggle = document.getElementById('themeToggle');
+  toggle.addEventListener('click', () => {
+    const root = document.documentElement;
+    root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  });
+
+  // 待办：勾选 + 新增
+  const todoList = document.getElementById('todoList');
+  todoList.addEventListener('click', e => {
+    const row = e.target.closest('.row');
+    if (row && row.querySelector('.row-check')) row.classList.toggle('done');
+  });
+  const todoInput = document.getElementById('todoInput');
+  todoInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && todoInput.value.trim()) {
+      const row = document.createElement('div');
+      row.className = 'row';
+      row.innerHTML = '<span class="row-check"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.4"><path d="M5 12l5 5 9-11"/></svg></span><span class="row-name"></span><span class="row-tag">新建</span>';
+      row.querySelector('.row-name').textContent = todoInput.value.trim();
+      todoInput.value = '';
+      todoList.appendChild(row);
+    }
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>工作台 · 暗色原型</title>
+<style>
+  /* ── Design tokens (Dark 默认 / 第一版基准) ── */
+  :root,
+  [data-theme="dark"] {
+    --canvas: #1d1d1f;
+    --surface: #26262a;
+    --ink: #f5f5f7;
+    --muted: #9a9aa0;
+    --hairline: #38383d;
+    --primary: #4d94e0;
+    --primary-active: #6aa6e6;
+    --on-primary: #ffffff;
+    --danger: #c64545;
+  }
+  [data-theme="light"] {
+    --canvas: #ffffff;
+    --surface: #f5f5f7;
+    --ink: #1d1d1f;
+    --muted: #7a7a7a;
+    --hairline: #e0e0e0;
+    --primary: #0066cc;
+    --primary-active: #0052a3;
+    --on-primary: #ffffff;
+    --danger: #c64545;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--canvas);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+
+  /* ── Top bar ── */
+  .top-bar {
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    border-bottom: 1px solid var(--hairline);
+    background: var(--canvas);
+  }
+  .brand { font-size: 17px; font-weight: 600; letter-spacing: -0.2px; color: var(--ink); }
+  .zero-account { font-size: 13px; font-weight: 400; color: var(--muted); }
+
+  /* ── Tab bar ── */
+  .tab-bar {
+    height: 48px;
+    display: flex;
+    align-items: center;
+    gap: 32px;
+    padding: 0 24px;
+    border-bottom: 1px solid var(--hairline);
+    background: var(--canvas);
+  }
+  .tab {
+    height: 48px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    border: none;
+    background: none;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 400;
+    color: var(--muted);
+    position: relative;
+    padding: 0;
+  }
+  .tab::after {
+    content: "";
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--canvas);
+  }
+  .tab.active { color: var(--ink); font-weight: 600; }
+  .tab.active::after { background: var(--primary); }
+
+  /* ── Content ── */
+  .content { padding: 48px; display: flex; flex-direction: column; gap: 32px; }
+  .content-panel { display: none; }
+  .content-panel.active { display: flex; flex-direction: column; gap: 32px; }
+
+  .header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .title-block { display: flex; flex-direction: column; gap: 4px; }
+  .page-title { font-size: 32px; font-weight: 600; letter-spacing: -0.5px; color: var(--ink); }
+  .page-subtitle { font-size: 14px; font-weight: 400; color: var(--muted); }
+  .actions { display: flex; align-items: center; gap: 12px; }
+
+  .btn-primary {
+    height: 40px; padding: 0 20px;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--primary); color: var(--on-primary);
+    border: none; border-radius: 9999px;
+    font-family: inherit; font-size: 15px; cursor: pointer;
+  }
+  .btn-primary:hover { background: var(--primary-active); }
+  .btn-secondary {
+    height: 40px; padding: 0 20px;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--canvas); color: var(--ink);
+    border: 1px solid var(--hairline); border-radius: 9999px;
+    font-family: inherit; font-size: 15px; cursor: pointer;
+  }
+  .icon-button {
+    width: 40px; height: 40px;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--canvas); color: var(--ink);
+    border: 1px solid var(--hairline); border-radius: 9999px;
+    cursor: pointer;
+  }
+  .icon-button svg { stroke: var(--ink); }
+
+  /* ── Group + card grid ── */
+  .group-label {
+    font-size: 12px; font-weight: 500; letter-spacing: 1px;
+    color: var(--muted); text-transform: uppercase;
+  }
+  .card-grid {
+    display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start;
+  }
+  .entry-card {
+    width: 280px; height: 104px;
+    background: var(--canvas);
+    border: 1px solid var(--hairline);
+    border-radius: 0;
+    padding: 20px;
+    display: flex; flex-direction: column; gap: 8px;
+    cursor: pointer;
+  }
+  .entry-card:hover { background: var(--surface); }
+  .entry-card .card-icon { width: 24px; height: 24px; }
+  .entry-card .card-icon svg { stroke: var(--ink); }
+  .card-name { font-size: 15px; font-weight: 400; color: var(--ink); }
+  .card-meta { font-size: 13px; font-weight: 400; color: var(--muted); }
+
+  /* ── Todo ── */
+  .todo-input {
+    height: 40px; padding: 10px 14px;
+    background: var(--canvas); color: var(--ink);
+    border: 1px solid var(--hairline); border-radius: 8px;
+    font-family: inherit; font-size: 14px; width: 100%; max-width: 420px;
+    outline: none;
+  }
+  .todo-input:focus { border-color: var(--primary); }
+  .todo-input::placeholder { color: var(--muted); }
+  .todo-list { display: flex; flex-direction: column; }
+  .todo-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px 0;
+  }
+  .todo-row + .todo-row { border-top: 1px solid var(--hairline); }
+  .check {
+    width: 18px; height: 18px; flex-shrink: 0;
+    border: 1.5px solid var(--hairline); border-radius: 4px;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+    background: transparent;
+  }
+  .check svg { stroke: var(--on-primary); display: none; }
+  .todo-row.done .check { background: var(--primary); border-color: var(--primary); }
+  .todo-row.done .check svg { display: block; }
+  .todo-name { font-size: 15px; color: var(--ink); flex: 1; }
+  .todo-row.done .todo-name { color: var(--muted); text-decoration: line-through; }
+  .badge-tag {
+    background: var(--surface); color: var(--ink);
+    font-size: 12px; font-weight: 500;
+    border-radius: 9999px; padding: 4px 12px;
+  }
+  .todo-meta { font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+  <!-- Top bar -->
+  <div class="top-bar">
+    <div class="brand">工作台</div>
+    <div class="zero-account">本地 · 零账号</div>
+  </div>
+
+  <!-- Tab bar -->
+  <div class="tab-bar">
+    <button class="tab active" data-tab="folder" onclick="switchTab('folder')">文件夹</button>
+    <button class="tab" data-tab="app" onclick="switchTab('app')">软件</button>
+    <button class="tab" data-tab="url" onclick="switchTab('url')">网址</button>
+    <button class="tab" data-tab="todo" onclick="switchTab('todo')">待办</button>
+  </div>
+
+  <!-- Content -->
+  <div class="content">
+
+    <!-- 文件夹 -->
+    <div class="content-panel active" id="panel-folder">
+      <div class="header">
+        <div class="title-block">
+          <div class="page-title">文件夹</div>
+          <div class="page-subtitle">分组入口 · 点击即打开</div>
+        </div>
+        <div class="actions">
+          <button class="btn-primary">新建入口</button>
+          <button class="btn-secondary">管理分组</button>
+          <button class="icon-button" title="切换浅色" onclick="toggleTheme()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="1.6">
+              <circle cx="12" cy="12" r="5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="group-label">工作</div>
+      <div class="card-grid">
+        <div class="entry-card">
+          <div class="card-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg></div>
+          <div class="card-name">项目资料</div><div class="card-meta">文件夹 · 12 项</div>
+        </div>
+        <div class="entry-card">
+          <div class="card-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg></div>
+          <div class="card-name">设计稿</div><div class="card-meta">文件夹 · 8 项</div>
+        </div>
+        <div class="entry-card">
+          <div class="card-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg></div>
+          <div class="card-name">截图</div><div class="card-meta">文件夹 · 30 项</div>
+        </div>
+      </div>
+
+      <div class="group-label">笔记</div>
+      <div class="card-grid">
+        <div class="entry-card">
+          <div class="card-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6V3Z"/><path d="M14 3v4h4"/></svg></div>
+          <div class="card-name">分镜课笔记</div><div class="card-meta">笔记 · Obsidian</div>
+        </div>
+        <div class="entry-card">
+          <div class="card-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6V3Z"/><path d="M14 3v4h4"/></svg></div>
+          <div class="card-name">IP 故事</div><div class="card-meta">笔记 · Obsidian</div>
+        </div>
+        <div class="entry-card">
+          <div class="card-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6V3Z"/><path d="M14 3v4h4"/></svg></div>
+          <div class="card-name">读书笔记</div><div class="card-meta">笔记 · Obsidian</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 软件 -->
+    <div class="content-panel" id="panel-app">
+      <div class="header">
+        <div class="title-block">
+          <div class="page-title">软件</div>
+          <div class="page-subtitle">本机快捷方式 · 点击拉起</div>
+        </div>
+        <div class="actions">
+          <button class="btn-primary">添加软件</button>
+          <button class="icon-button" title="切换浅色" onclick="toggleTheme()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="1.6"><circle cx="12" cy="12" r="5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="group-label">本机应用</div>
+      <div class="card-grid">
+        <div class="entry-card"><div class="card-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg></div><div class="card-name">Photoshop</div><div class="card-meta">已安装</div></div>
+        <div class="entry-card"><div class="card-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg></div><div class="card-name">mpv 播放器</div><div class="card-meta">已安装</div></div>
+        <div class="entry-card"><div class="card-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg></div><div class="card-name">HandBrake</div><div class="card-meta">已安装</div></div>
+        <div class="entry-card"><div class="card-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg></div><div class="card-name">Obsidian</div><div class="card-meta">已安装</div></div>
+        <div class="entry-card"><div class="card-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg></div><div class="card-name">VS Code</div><div class="card-meta">已安装</div></div>
+        <div class="entry-card"><div class="card-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg></div><div class="card-name">微信</div><div class="card-meta">已安装</div></div>
+        <div class="entry-card"><div class="card-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg></div><div class="card-name">飞书</div><div class="card-meta">已安装</div></div>
+        <div class="entry-card"><div class="card-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg></div><div class="card-name">资源管理器</div><div class="card-meta">系统</div></div>
+      </div>
+    </div>
+
+    <!-- 网址 -->
+    <div class="content-panel" id="panel-url">
+      <div class="header">
+        <div class="title-block">
+          <div class="page-title">网址</div>
+          <div class="page-subtitle">书签 · 点击开网页</div>
+        </div>
+        <div class="actions">
+          <button class="btn-primary">添加书签</button>
+          <button class="icon-button" title="切换浅色" onclick="toggleTheme()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="1.6"><circle cx="12" cy="12" r="5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="group-label">书签</div>
+      <div class="card-grid">
+        <div class="entry-card"><div class="card-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></div><div class="card-name">WorkBuddy</div><div class="card-meta">workbuddy.cn</div></div>
+        <div class="entry-card"><div class="card-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></div><div class="card-name">GitHub</div><div class="card-meta">github.com</div></div>
+        <div class="entry-card"><div class="card-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></div><div class="card-name">Obsidian Forum</div><div class="card-meta">forum.obsidian.md</div></div>
+        <div class="entry-card"><div class="card-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></div><div class="card-name">Behance</div><div class="card-meta">behance.net</div></div>
+        <div class="entry-card"><div class="card-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></div><div class="card-name">B 站</div><div class="card-meta">bilibili.com</div></div>
+        <div class="entry-card"><div class="card-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></div><div class="card-name">飞书文档</div><div class="card-meta">docs.feishu.cn</div></div>
+      </div>
+    </div>
+
+    <!-- 待办 -->
+    <div class="content-panel" id="panel-todo">
+      <div class="header">
+        <div class="title-block">
+          <div class="page-title">待办</div>
+          <div class="page-subtitle">勾选完成 · 增删改</div>
+        </div>
+        <div class="actions">
+          <button class="icon-button" title="切换浅色" onclick="toggleTheme()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="1.6"><circle cx="12" cy="12" r="5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg>
+          </button>
+        </div>
+      </div>
+      <input class="todo-input" placeholder="添加待办，回车保存…" onkeydown="if(event.key==='Enter'){addTodo(this.value);this.value='';}" />
+      <div class="todo-list" id="todoList">
+        <div class="todo-row done">
+          <span class="check" onclick="toggleTodo(this)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg></span>
+          <span class="todo-name">整理工作台 UI 风格提案</span>
+          <span class="badge-tag">设计</span>
+          <span class="todo-meta">今天</span>
+        </div>
+        <div class="todo-row">
+          <span class="check" onclick="toggleTodo(this)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg></span>
+          <span class="todo-name">审阅分镜课作业</span>
+          <span class="badge-tag">学习</span>
+          <span class="todo-meta">今天 14:00</span>
+        </div>
+        <div class="todo-row">
+          <span class="check" onclick="toggleTodo(this)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg></span>
+          <span class="todo-name">同步 Obsidian 索引</span>
+          <span class="badge-tag">同步</span>
+          <span class="todo-meta">今天 16:30</span>
+        </div>
+        <div class="todo-row">
+          <span class="check" onclick="toggleTodo(this)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg></span>
+          <span class="todo-name">回复飞书项目消息</span>
+          <span class="badge-tag">沟通</span>
+          <span class="todo-meta">明天</span>
+        </div>
+        <div class="todo-row">
+          <span class="check" onclick="toggleTodo(this)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg></span>
+          <span class="todo-name">备份 vault 双仓</span>
+          <span class="badge-tag">运维</span>
+          <span class="todo-meta">周五</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+<script>
+  function switchTab(name) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+    document.querySelectorAll('.content-panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + name));
+  }
+  function toggleTheme() {
+    const root = document.documentElement;
+    root.dataset.theme = root.dataset.theme === 'light' ? 'dark' : 'light';
+  }
+  function toggleTodo(el) { el.closest('.todo-row').classList.toggle('done'); }
+  function addTodo(text) {
+    text = (text || '').trim();
+    if (!text) return;
+    const list = document.getElementById('todoList');
+    const row = document.createElement('div');
+    row.className = 'todo-row';
+    row.innerHTML = '<span class="check" onclick="toggleTodo(this)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg></span>' +
+      '<span class="todo-name"></span><span class="badge-tag">新建</span>';
+    row.querySelector('.todo-name').textContent = text;
+    list.appendChild(row);
+  }
+</script>
+</body>
+</html>

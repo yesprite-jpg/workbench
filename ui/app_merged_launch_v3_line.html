@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>工作台 · V3 层级 + 极简线条风</title>
+<style>
+  /* ===== 极简克制线条风（参考 bughunters.google.com）· 层级/尺寸沿用 V3 ===== */
+  :root{ /* 浅色 = 默认（Google 白底灰字） */
+    --canvas:#FFFFFF; --surface:#FFFFFF; --surface-2:#F8F9FA; --surface-3:#F1F3F4;
+    --ink:#202124; --muted:#5F6368; --hairline:#E8EAED; --primary:#1A73E8;
+  }
+  [data-theme="dark"]{
+    --canvas:#202124; --surface:#2A2B2E; --surface-2:#323335; --surface-3:#3C3D40;
+    --ink:#E8EAED; --muted:#9AA0A6; --hairline:#3C3D40; --primary:#8AB4F8;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;
+    background:var(--canvas); color:var(--ink);
+    display:flex; height:100vh; overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* ---------- 侧边栏 ---------- */
+  .sidebar{
+    width:240px; flex:0 0 240px; height:100%;
+    background:var(--surface); border-right:1px solid var(--hairline);
+    display:flex; flex-direction:column; padding:24px 16px;
+  }
+  .brand{font-size:18px; font-weight:700; letter-spacing:-.4px; padding:0 10px 28px; color:var(--ink);}
+  .nav-item{
+    display:flex; align-items:center; gap:12px; height:46px; padding:0 14px;
+    border-radius:12px; cursor:pointer; color:var(--muted); font-size:15px;
+    margin-bottom:6px; transition:background .12s, color .12s;
+  }
+  .nav-item svg{width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:1.7;}
+  .nav-item:hover{background:var(--surface-2); color:var(--ink);}
+  .nav-item.active{background:var(--surface-2); color:var(--primary); font-weight:600;}
+  .sb-spacer{flex:1;}
+  .sb-foot{font-size:11px; color:var(--muted); padding:12px 10px 0; border-top:1px solid var(--hairline);}
+  .theme-btn{
+    margin-top:10px; display:flex; align-items:center; gap:8px; height:38px; padding:0 14px;
+    border:1px solid var(--hairline); border-radius:9999px; cursor:pointer;
+    color:var(--ink); font-size:13px; background:var(--canvas); width:100%;
+  }
+  .theme-btn svg{width:15px; height:15px; stroke:currentColor; fill:none; stroke-width:1.6;}
+
+  /* 侧栏底部常驻速记行 */
+  .sb-capture{
+    display:flex; align-items:center; gap:10px; height:44px; margin:0 0 12px;
+    padding:0 14px; background:var(--canvas); border:1px solid var(--hairline); border-radius:12px;
+  }
+  .sb-capture:focus-within{border-color:var(--primary);}
+  .sb-capture svg{width:16px; height:16px; stroke:var(--muted); fill:none; stroke-width:1.7; flex:0 0 16px;}
+  .sb-capture input{
+    flex:1; min-width:0; background:transparent; border:none; outline:none;
+    color:var(--ink); font-size:14px; font-family:inherit;
+  }
+  .sb-capture input::placeholder{color:var(--muted);}
+
+  /* ---------- 主区 ---------- */
+  .main{flex:1; min-width:0; display:flex; flex-direction:column; background:var(--canvas);}
+  .topbar{
+    height:48px; flex:0 0 48px; border-bottom:1px solid var(--hairline);
+    display:flex; align-items:center; justify-content:flex-end; padding:0 40px;
+  }
+  .topbar .ttl{display:none;}
+  .topbar .hint{font-size:12px; color:var(--muted); letter-spacing:.2px;}
+
+  /* 内容区 */
+  .content{flex:1; display:flex; min-height:0;}
+  .overview{flex:1; min-width:0; overflow-y:auto; padding:48px 56px; display:flex; flex-direction:column; gap:44px;}
+  .drawer{
+    width:0; flex:0 0 0; overflow:hidden; border-left:0;
+    background:var(--surface); transition:width .22s ease; display:flex; flex-direction:column;
+  }
+  .drawer.open{width:400px; flex:0 0 400px; border-left:1px solid var(--hairline);}
+
+  /* ---------- 页面标题 ---------- */
+  .page-title{font-size:36px; font-weight:700; letter-spacing:-1px; line-height:1.1; margin-bottom:6px; color:var(--ink);}
+  .page-sub{font-size:13px; color:var(--muted);}
+
+  /* ---------- 通用区块 ---------- */
+  .section-label{font-size:11px; font-weight:600; letter-spacing:2px; text-transform:uppercase; color:var(--muted); margin-bottom:16px;}
+
+  /* ---------- 文件夹：最近打开 hero（扁平卡，无渐变无光晕） ---------- */
+  .hero{
+    position:relative; border-radius:20px; padding:36px;
+    background:var(--surface-2);
+    border:1px solid var(--hairline);
+    display:flex; justify-content:space-between; align-items:flex-end; gap:28px; cursor:pointer;
+    overflow:hidden;
+  }
+  .hero:hover{border-color:var(--primary);}
+  .hero .eyebrow{font-size:12px; color:var(--muted); letter-spacing:2px; text-transform:uppercase; margin-bottom:12px;}
+  .hero .hname{font-size:42px; font-weight:700; letter-spacing:-1.2px; line-height:1.05; color:var(--ink);}
+  .hero .hmeta{font-size:13px; color:var(--muted); margin-top:16px;}
+  .hero-right{position:relative; z-index:1;}
+  .btn{
+    height:42px; padding:0 22px; border-radius:9999px; font-size:14px; font-weight:600; cursor:pointer;
+    display:inline-flex; align-items:center; gap:8px; border:1px solid transparent; white-space:nowrap;
+  }
+  .btn-primary{background:var(--primary); color:#fff;}
+  .btn-primary:hover{opacity:.92;}
+  .btn-primary svg{width:14px; height:14px; stroke:currentColor; fill:none; stroke-width:2;}
+
+  /* ---------- 入口卡（竖向卡片） ---------- */
+  .row{display:flex; gap:16px; flex-wrap:wrap;}
+  .entry{
+    position:relative; width:210px; height:150px; background:var(--surface);
+    border:1px solid var(--hairline); border-radius:16px; padding:18px;
+    cursor:pointer; display:flex; flex-direction:column;
+    transition:border-color .15s, background .15s;
+  }
+  .entry:hover{border-color:var(--primary); background:var(--surface-2);}
+  .entry-top{display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:auto;}
+  .entry-ico{width:34px; height:34px; border-radius:10px; background:var(--surface-3);
+    display:flex; align-items:center; justify-content:center; color:var(--primary);
+  }
+  .entry-ico svg{width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:1.7;}
+  .entry .ename{font-size:16px; font-weight:600; letter-spacing:-.3px; margin-top:10px; color:var(--ink);}
+  .entry .etype{font-size:12px; color:var(--primary); margin-top:4px;}
+  .entry .emeta{font-size:12px; color:var(--muted); margin-top:auto; padding-top:10px;}
+  .star{
+    width:26px; height:26px; border-radius:9999px;
+    display:flex; align-items:center; justify-content:center; cursor:pointer;
+    border:1px solid transparent; background:transparent; color:var(--muted);
+    transition:color .12s, background .12s, border-color .12s;
+  }
+  .star:hover{border-color:var(--hairline); color:var(--primary); background:var(--surface-3);}
+  .star.on{color:var(--primary); border-color:var(--primary); background:transparent;}
+  .star svg{width:13px; height:13px; fill:currentColor; stroke:none;}
+
+  /* 折叠区 */
+  .collapsible-head{
+    display:inline-flex; align-items:center; gap:10px; cursor:pointer; user-select:none;
+    font-size:13px; color:var(--muted); padding:6px 0; border-radius:8px;
+  }
+  .collapsible-head:hover{color:var(--ink);}
+  .collapsible-head .arrow{transition:transform .2s; display:inline-block; font-size:10px;}
+  .collapsible-head.open .arrow{transform:rotate(90deg);}
+  .collapsible-body{display:none; margin-top:16px;}
+  .collapsible-body.open{display:block;}
+  .empty-tip{font-size:13px; color:var(--muted); padding:8px 0;}
+
+  /* ---------- 抽屉 ---------- */
+  .drawer-head{padding:28px 28px 22px; border-bottom:1px solid var(--hairline);}
+  .drawer-back{
+    display:inline-flex; align-items:center; gap:8px; height:36px; padding:0 14px;
+    border:1px solid var(--hairline); border-radius:9999px; cursor:pointer;
+    font-size:13px; color:var(--ink); background:var(--canvas); margin-bottom:16px;
+  }
+  .drawer-back:hover{border-color:var(--primary); color:var(--primary);}
+  .drawer-back svg{width:14px; height:14px; stroke:currentColor; fill:none; stroke-width:1.8;}
+  .drawer-title{font-size:24px; font-weight:700; letter-spacing:-.5px; color:var(--ink);}
+  .drawer-sub{font-size:12px; color:var(--muted); margin-top:6px;}
+  .file-list{flex:1; overflow-y:auto; padding:10px 14px;}
+  .file-row{
+    display:flex; align-items:center; gap:14px; padding:14px 14px; cursor:pointer;
+    border-radius:12px; margin-bottom:4px;
+  }
+  .file-row:hover{background:var(--surface-2);}
+  .file-ico{width:22px; height:22px; flex:0 0 22px; color:var(--muted);}
+  .file-ico svg{width:22px; height:22px; stroke:currentColor; fill:none; stroke-width:1.6;}
+  .file-name{flex:1; font-size:14px; color:var(--ink);}
+  .file-meta{font-size:12px; color:var(--muted);}
+
+  /* ---------- 启动页 ---------- */
+  .launcher{
+    display:flex; align-items:center; gap:14px; background:var(--surface);
+    border:1px solid var(--hairline); border-radius:16px; padding:0 24px; height:64px;
+  }
+  .launcher:focus-within{border-color:var(--primary);}
+  .launcher svg{width:20px; height:20px; stroke:var(--muted); fill:none; stroke-width:1.6; flex:0 0 20px;}
+  .launcher-input{
+    flex:1; background:transparent; border:none; outline:none;
+    color:var(--ink); font-size:18px; font-family:inherit; letter-spacing:-.2px;
+  }
+  .launcher-input::placeholder{color:var(--muted);}
+
+  /* 启动卡（竖向） */
+  .lcard{
+    position:relative; width:210px; height:150px; background:var(--surface);
+    border:1px solid var(--hairline); border-radius:16px; padding:18px; cursor:pointer;
+    display:flex; flex-direction:column; transition:border-color .15s, background .15s;
+  }
+  .lcard:hover{border-color:var(--primary); background:var(--surface-2);}
+  .lcard-top{display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:auto;}
+  .lc-ico{width:34px; height:34px; border-radius:10px; background:var(--surface-3);
+    display:flex; align-items:center; justify-content:center; color:var(--primary);
+  }
+  .lc-ico svg{width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:1.7;}
+  .lc-name{font-size:16px; font-weight:600; letter-spacing:-.3px; margin-top:10px; color:var(--ink);}
+  .lc-meta{font-size:12px; color:var(--muted); margin-top:auto; padding-top:10px;}
+
+  /* 添加卡 */
+  .add-card{
+    width:210px; height:150px; background:transparent;
+    border:1.5px dashed var(--hairline); border-radius:16px; padding:18px; cursor:pointer;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px;
+    color:var(--muted); font-size:14px; transition:border-color .15s, color .15s;
+  }
+  .add-card:hover{border-color:var(--primary); color:var(--primary);}
+  .add-card svg{width:20px; height:20px; stroke:currentColor; fill:none; stroke-width:1.8;}
+
+  /* 启动页分组 */
+  .launch-group{display:flex; flex-direction:column; gap:36px;}
+
+  /* ---------- 待办页 ---------- */
+  .todo-wrap{max-width:720px; width:100%;}
+  .todo-hero{
+    display:flex; align-items:center; gap:14px; background:var(--surface);
+    border:1px solid var(--hairline); border-radius:16px; padding:0 24px; height:64px;
+  }
+  .todo-hero:focus-within{border-color:var(--primary);}
+  .todo-hero svg{width:20px; height:20px; stroke:var(--muted); fill:none; stroke-width:1.6; flex:0 0 20px;}
+  .todo-hero-input{
+    flex:1; background:transparent; border:none; outline:none;
+    color:var(--ink); font-size:18px; font-family:inherit; letter-spacing:-.2px;
+  }
+  .todo-hero-input::placeholder{color:var(--muted);}
+  .todo-list{display:flex; flex-direction:column; margin-top:16px; gap:8px;}
+  .todo-item{
+    display:flex; align-items:center; gap:14px; padding:16px 18px;
+    background:var(--surface); border:1px solid var(--hairline); border-radius:14px;
+    position:relative; transition:opacity .15s, border-color .15s;
+  }
+  .todo-item:hover{border-color:var(--primary);}
+  .todo-grip{
+    width:14px; height:18px; flex:0 0 14px; display:flex; align-items:center; justify-content:center;
+    color:var(--muted); opacity:0; cursor:grab; transition:opacity .12s;
+  }
+  .todo-item:hover .todo-grip{opacity:.4;}
+  .todo-grip svg{width:14px; height:14px; stroke:currentColor; fill:none; stroke-width:1.6;}
+  .todo-check{
+    width:20px; height:20px; flex:0 0 20px; border:1.5px solid var(--hairline);
+    border-radius:6px; cursor:pointer; transition:border-color .12s;
+  }
+  .todo-item:hover .todo-check{border-color:var(--primary);}
+  .todo-item.done .todo-check{background:var(--primary); border-color:var(--primary); position:relative;}
+  .todo-item.done .todo-check::after{content:''; position:absolute; left:5px; top:2px; width:5px; height:10px;
+    border:solid #fff; border-width:0 2px 2px 0; transform:rotate(45deg);}
+  .todo-main{flex:1; min-width:0; display:flex; flex-direction:column; gap:4px; cursor:pointer;}
+  .todo-name{font-size:15px; font-weight:500; letter-spacing:-.2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ink);}
+  .todo-meta{font-size:12px; color:var(--muted);}
+  .todo-item.done{opacity:.45;}
+  .todo-item.done .todo-name{color:var(--muted); text-decoration:line-through;}
+  .todo-del{
+    width:26px; height:26px; flex:0 0 26px; display:flex; align-items:center; justify-content:center;
+    color:var(--muted); opacity:0; border-radius:9999px; cursor:pointer; transition:opacity .12s;
+  }
+  .todo-item:hover .todo-del{opacity:1;}
+  .todo-del:hover{color:var(--primary); background:var(--surface-3);}
+  .todo-del svg{width:14px; height:14px; stroke:currentColor; fill:none; stroke-width:1.8;}
+  .todo-empty{
+    color:var(--muted); font-size:14px; padding:28px 18px;
+  }
+  .todo-foot{margin-top:18px; font-size:12px; color:var(--muted);}
+
+  /* 拖拽排序 */
+  .todo-item{cursor:grab;}
+  .todo-item.dragging{opacity:.4; cursor:grabbing;}
+  .todo-item.drop-above{box-shadow:inset 0 2px 0 var(--primary);}
+  .todo-item.drop-below{box-shadow:inset 0 -2px 0 var(--primary);}
+</style>
+</head>
+<body>
+
+  <!-- 侧边栏 -->
+  <aside class="sidebar">
+    <div class="brand">工作台</div>
+    <div class="nav-item active" data-tab="folder">
+      <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg>
+      文件夹
+    </div>
+    <div class="nav-item" data-tab="launch">
+      <svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>
+      启动
+    </div>
+    <div class="nav-item" data-tab="todo">
+      <svg viewBox="0 0 24 24"><path d="M4 6h12M4 12h12M4 18h8"/><path d="M18 4l2 2 4-4" transform="translate(-6 2)"/></svg>
+      待办
+    </div>
+    <div class="sb-spacer"></div>
+    <div class="sb-capture">
+      <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+      <input id="captureInput" placeholder="随手记…" autocomplete="off" />
+    </div>
+    <button class="theme-btn" id="themeBtn">
+      <svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"/></svg>
+      <span id="themeLabel">浅色</span>
+    </button>
+    <div class="sb-foot">本地 · 零账号</div>
+  </aside>
+
+  <!-- 主区 -->
+  <div class="main">
+    <div class="topbar">
+      <div class="ttl" id="pageTitle">文件夹</div>
+      <div class="hint" id="pageHint">点击入口卡片查看内部文件</div>
+    </div>
+
+    <div class="content">
+      <!-- ===== 文件夹面板 ===== -->
+      <div class="overview" id="folderPanel">
+        <div>
+          <div class="page-title">文件夹</div>
+          <div class="page-sub">继续上次，或打开任意入口</div>
+        </div>
+
+        <!-- ① 最近打开 hero -->
+        <div>
+          <div class="section-label">最近打开</div>
+          <div class="hero" data-folder="项目资料">
+            <div>
+              <div class="eyebrow">继续上次</div>
+              <div class="hname">项目资料</div>
+              <div class="hmeta">12 项 · 今天 14:32 修改 · F:\workbench\projects</div>
+            </div>
+            <div class="hero-right">
+              <button class="btn btn-primary" onclick="event.stopPropagation();openDrawer('项目资料')">打开 <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ② 常用入口 -->
+        <div>
+          <div class="section-label">常用入口 · 最多 5 个</div>
+          <div class="row" id="favRow"></div>
+          <div class="empty-tip" id="favEmpty" style="display:none">还没有收藏的入口，在下方「全部入口」点 ☆ 即可加入。</div>
+        </div>
+
+        <!-- ③ 全部入口 -->
+        <div>
+          <div class="collapsible-head" id="allHead">
+            <span class="arrow">▶</span><span>全部入口（未收藏）</span>
+          </div>
+          <div class="collapsible-body" id="allBody">
+            <div class="row" id="allRow"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 抽屉 -->
+      <div class="drawer" id="drawer">
+        <div class="drawer-head">
+          <div class="drawer-back" onclick="closeDrawer()">
+            <svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
+            文件夹
+          </div>
+          <div class="drawer-title" id="drawerTitle">项目资料</div>
+          <div class="drawer-sub" id="drawerSub">点击文件以打开</div>
+        </div>
+        <div class="file-list" id="fileList"></div>
+      </div>
+
+      <!-- ===== 启动面板 ===== -->
+      <div class="overview" id="launchPanel" style="display:none">
+        <div>
+          <div class="page-title">启动</div>
+          <div class="page-sub">输入软件名或网址，回车启动</div>
+        </div>
+
+        <div>
+          <div class="section-label">启动台</div>
+          <div class="launcher">
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
+            <input class="launcher-input" id="launcherInput" placeholder="打开软件或输入网址，回车启动…" />
+          </div>
+        </div>
+
+        <!-- 软件 -->
+        <div class="launch-group">
+          <div>
+            <div class="section-label">软件 · 常用最多 5 个</div>
+            <div class="row" id="appFavRow"></div>
+            <div class="empty-tip" id="appFavEmpty" style="display:none">在下方「全部软件」点 ☆ 加入常用</div>
+          </div>
+          <div>
+            <div class="collapsible-head" id="appAllHead">
+              <span class="arrow">▶</span><span>全部软件（未收藏）</span>
+            </div>
+            <div class="collapsible-body" id="appAllBody">
+              <div class="row" id="appAllRow"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 网址 -->
+        <div class="launch-group">
+          <div>
+            <div class="section-label">网址 · 常用最多 5 个</div>
+            <div class="row" id="urlFavRow"></div>
+            <div class="empty-tip" id="urlFavEmpty" style="display:none">在下方「全部网址」点 ☆ 加入常用</div>
+          </div>
+          <div>
+            <div class="collapsible-head" id="urlAllHead">
+              <span class="arrow">▶</span><span>全部网址（未收藏）</span>
+            </div>
+            <div class="collapsible-body" id="urlAllBody">
+              <div class="row" id="urlAllRow"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== 待办面板 ===== -->
+      <div class="overview" id="todoPanel" style="display:none">
+        <div>
+          <div class="page-title">待办</div>
+          <div class="page-sub">回车速记 · 拖动排序即优先级</div>
+        </div>
+        <div class="todo-wrap">
+          <div class="todo-hero">
+            <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+            <input class="todo-hero-input" id="todoInput" placeholder="随手记，回车即存…" autocomplete="off" />
+          </div>
+          <div class="todo-list" id="todoList"></div>
+          <div class="todo-foot" id="todoFoot"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // ---- 图标 ----
+  const starSVG = '<svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.8.6-5.1 4.5 1.5 6.7L12 17.3 6 20.6l1.5-6.7L2.4 8.9l6.8-.6L12 2z"/></svg>';
+  const fileSVG = '<svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6V3Z"/><path d="M14 3v4h4"/></svg>';
+  const appSVG  = '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg>';
+  const urlSVG  = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>';
+  const plusSVG = '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';
+
+  // ---- 文件夹入口数据 ----
+  const entries = [
+    {name:'设计稿',     type:'文件夹', meta:'8 项 · 今天',   fav:true},
+    {name:'截图',       type:'文件夹', meta:'30 项 · 本周',  fav:true},
+    {name:'分镜课笔记', type:'笔记',   meta:'Obsidian · 3天前', fav:true},
+    {name:'IP 故事',     type:'笔记',   meta:'Obsidian · 本周', fav:false},
+    {name:'读书笔记',    type:'笔记',   meta:'Obsidian · 1周前', fav:false},
+    {name:'项目资料',    type:'文件夹', meta:'12 项 · 今天',  fav:false},
+    {name:'截图归档',    type:'文件夹', meta:'56 项',        fav:false},
+    {name:'发票 2026',   type:'文件',   meta:'xlsx · 本月',   fav:false},
+    {name:'备份 vault',  type:'文件夹', meta:'周五',         fav:false},
+  ];
+  const files = {
+    '项目资料':[{n:'设计稿_v3.psd', m:'14:32 · 48MB'},{n:'会议纪要.md', m:'今天 · Obsidian'},{n:'需求清单.xlsx', m:'昨天 · 12KB'},{n:'截图_0821.png', m:'本周 · 2.1MB'},{n:'交付说明.docx', m:'上周 · 30KB'}],
+    '设计稿':[{n:'主视觉_v2.fig', m:'今天 · 12MB'},{n:'icon_set.svg', m:'今天 · 88KB'},{n:'banner_1200.png', m:'本周 · 1.4MB'}],
+    '截图':[{n:'desktop_001.png', m:'本周 · 900KB'},{n:'workflow.png', m:'本周 · 1.1MB'},{n:'ref_art.jpg', m:'上周 · 3.2MB'}],
+    '分镜课笔记':[{n:'第8周_镜头拆解.md', m:'3天前 · Obsidian'},{n:'机位笔记.md', m:'本周 · Obsidian'}],
+    'IP 故事':[{n:'世界观设定.md', m:'本周 · Obsidian'},{n:'角色卡.md', m:'本周 · Obsidian'}],
+    '读书笔记':[{n:'设计中的设计.md', m:'1周前 · Obsidian'}],
+    '截图归档':[{n:'2026-08.zip', m:'56 项'}],
+    '发票 2026':[{n:'发票_0821.xlsx', m:'本月 · 22KB'}],
+    '备份 vault':[{n:'workhub_backup.zip', m:'周五 · 240MB'}],
+  };
+
+  // ---- 文件夹：渲染 ----
+  function renderFolders(){
+    const fav = entries.filter(e=>e.fav).slice(0,5);
+    const all = entries.filter(e=>!e.fav);
+    const favRow = document.getElementById('favRow');
+    const allRow = document.getElementById('allRow');
+    favRow.innerHTML=''; allRow.innerHTML='';
+    document.getElementById('favEmpty').style.display = fav.length? 'none':'block';
+    fav.forEach(e=> favRow.appendChild(makeEntry(e,true)));
+    all.forEach(e=> allRow.appendChild(makeEntry(e,false)));
+    const add = document.createElement('div'); add.className='add-card';
+    add.innerHTML = `${plusSVG}<span>添加入口</span>`; add.addEventListener('click', ()=> alert('添加入口（原型演示）'));
+    allRow.appendChild(add);
+  }
+  function makeEntry(e, isFav){
+    const d = document.createElement('div');
+    d.className='entry';
+    d.innerHTML = `
+      <div class="entry-top">
+        <div class="entry-ico">${fileSVG}</div>
+        <div class="star ${isFav?'on':''}" title="${isFav?'取消收藏':'收藏到常用'}">${starSVG}</div>
+      </div>
+      <div class="ename">${e.name}</div>
+      <div class="etype">${e.type}</div>
+      <div class="emeta">${e.meta}</div>`;
+    d.addEventListener('click', ev=>{
+      if(ev.target.closest('.star')){ toggleFav(e.name); return; }
+      openDrawer(e.name);
+    });
+    return d;
+  }
+  function toggleFav(name){
+    const e = entries.find(x=>x.name===name);
+    if(!e.fav){
+      if(entries.filter(x=>x.fav).length>=5){ alert('常用入口最多 5 个，请先取消一个再收藏。'); return; }
+      e.fav = true;
+    } else { e.fav = false; }
+    renderFolders();
+  }
+  function openDrawer(name){
+    const list = files[name] || [{n:'(空文件夹)', m:''}];
+    document.getElementById('drawerTitle').textContent = name;
+    document.getElementById('drawerSub').textContent = list.length + ' 个项目 · 点击文件打开';
+    const fl = document.getElementById('fileList'); fl.innerHTML='';
+    list.forEach(f=>{
+      const r = document.createElement('div'); r.className='file-row';
+      r.innerHTML = `<div class="file-ico">${fileSVG}</div><div class="file-name">${f.n}</div><div class="file-meta">${f.m}</div>`;
+      r.addEventListener('click', ()=> alert('打开：'+name+' / '+f.n+'（原型演示）'));
+      fl.appendChild(r);
+    });
+    document.getElementById('drawer').classList.add('open');
+  }
+  function closeDrawer(){ document.getElementById('drawer').classList.remove('open'); }
+  document.getElementById('allHead').addEventListener('click', ()=>{
+    document.getElementById('allHead').classList.toggle('open');
+    document.getElementById('allBody').classList.toggle('open');
+  });
+
+  // ---- 启动页 ----
+  const apps = [
+    {name:'Photoshop',    meta:'已安装', fav:true,  kind:'app'},
+    {name:'mpv 播放器',   meta:'已安装', fav:true,  kind:'app'},
+    {name:'HandBrake',    meta:'已安装', fav:true,  kind:'app'},
+    {name:'Obsidian',     meta:'已安装', fav:true,  kind:'app'},
+    {name:'VS Code',      meta:'已安装', fav:true,  kind:'app'},
+    {name:'微信',         meta:'已安装', fav:false, kind:'app'},
+    {name:'飞书',         meta:'已安装', fav:false, kind:'app'},
+    {name:'资源管理器',    meta:'系统',   fav:false, kind:'app'},
+  ];
+  const urls = [
+    {name:'WorkBuddy',     meta:'workbuddy.cn',     fav:true,  kind:'url'},
+    {name:'GitHub',        meta:'github.com',      fav:true,  kind:'url'},
+    {name:'Obsidian Forum',meta:'forum.obsidian.md',fav:true,  kind:'url'},
+    {name:'Behance',       meta:'behance.net',      fav:true,  kind:'url'},
+    {name:'B 站',          meta:'bilibili.com',     fav:true,  kind:'url'},
+    {name:'飞书文档',       meta:'docs.feishu.cn',   fav:false, kind:'url'},
+  ];
+  function makeLaunchCard(item, isFav, icon){
+    const d = document.createElement('div'); d.className='lcard';
+    const launch = ()=> alert((item.kind==='app'?'拉起应用：':'打开网页：')+item.name+'（原型演示）');
+    d.innerHTML = `
+      <div class="lcard-top">
+        <div class="lc-ico">${icon}</div>
+        <div class="star ${isFav?'on':''}" title="${isFav?'取消收藏':'收藏到常用'}">${starSVG}</div>
+      </div>
+      <div class="lc-name">${item.name}</div>
+      <div class="lc-meta">${item.meta}</div>`;
+    d.addEventListener('click', ev=>{
+      if(ev.target.closest('.star')){ toggleLaunchFav(item); return; }
+      launch();
+    });
+    return d;
+  }
+  function toggleLaunchFav(item){
+    const list = item.kind==='app' ? apps : urls;
+    if(item.fav){ item.fav = false; }
+    else {
+      if(list.filter(x=>x.fav).length>=5){ alert('常用入口最多 5 个，请先取消一个再收藏。'); return; }
+      item.fav = true;
+    }
+    renderApps(); renderUrls();
+  }
+  function renderApps(){
+    const fav = apps.filter(x=>x.fav).slice(0,5);
+    const all = apps.filter(x=>!x.fav);
+    const fr = document.getElementById('appFavRow'); const ar = document.getElementById('appAllRow');
+    fr.innerHTML=''; ar.innerHTML='';
+    document.getElementById('appFavEmpty').style.display = fav.length? 'none':'block';
+    fav.forEach(x=> fr.appendChild(makeLaunchCard(x, true, appSVG)));
+    all.forEach(x=> ar.appendChild(makeLaunchCard(x, false, appSVG)));
+    const add = document.createElement('div'); add.className='add-card';
+    add.innerHTML = `${plusSVG}<span>添加软件</span>`; add.addEventListener('click', ()=> alert('添加软件（原型演示）'));
+    ar.appendChild(add);
+  }
+  function renderUrls(){
+    const fav = urls.filter(x=>x.fav).slice(0,5);
+    const all = urls.filter(x=>!x.fav);
+    const fr = document.getElementById('urlFavRow'); const ar = document.getElementById('urlAllRow');
+    fr.innerHTML=''; ar.innerHTML='';
+    document.getElementById('urlFavEmpty').style.display = fav.length? 'none':'block';
+    fav.forEach(x=> fr.appendChild(makeLaunchCard(x, true, urlSVG)));
+    all.forEach(x=> ar.appendChild(makeLaunchCard(x, false, urlSVG)));
+    const add = document.createElement('div'); add.className='add-card';
+    add.innerHTML = `${plusSVG}<span>添加书签</span>`; add.addEventListener('click', ()=> alert('添加书签（原型演示）'));
+    ar.appendChild(add);
+  }
+  document.getElementById('launcherInput').addEventListener('keydown', e=>{
+    if(e.key==='Enter' && e.target.value.trim()){ alert('启动：'+e.target.value.trim()+'（原型演示）'); e.target.value=''; }
+  });
+  document.getElementById('appAllHead').addEventListener('click', ()=>{
+    document.getElementById('appAllHead').classList.toggle('open');
+    document.getElementById('appAllBody').classList.toggle('open');
+  });
+  document.getElementById('urlAllHead').addEventListener('click', ()=>{
+    document.getElementById('urlAllHead').classList.toggle('open');
+    document.getElementById('urlAllBody').classList.toggle('open');
+  });
+
+  // ---- 待办 ----
+  const crossSVG = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  const gripSVG = '<svg viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.4"/><circle cx="15" cy="6" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="9" cy="18" r="1.4"/><circle cx="15" cy="18" r="1.4"/></svg>';
+  let dragFrom = -1;
+  let todos = [
+    {name:'整理工作台 UI 风格提案', done:true,  added:'今天 14:20 · 侧栏速记'},
+    {name:'晚上看一集分镜课回放',  done:false, added:'今天 11:03 · 待办页'},
+    {name:'给飞书项目回个消息',    done:false, added:'昨天 18:42 · 侧栏速记'},
+  ];
+  function renderTodos(){
+    const list = document.getElementById('todoList'); list.innerHTML='';
+    if(todos.length===0){
+      const e = document.createElement('div'); e.className='todo-empty';
+      e.textContent = '还没有记录，上面那行随手写一句就好。';
+      list.appendChild(e);
+    } else {
+      todos.forEach((t,i)=>{
+        const it = document.createElement('div'); it.className='todo-item'+(t.done?' done':'');
+        it.setAttribute('draggable','true');
+        it.innerHTML = `<div class="todo-grip" title="拖动排序定优先级">${gripSVG}</div>
+          <div class="todo-check"></div>
+          <div class="todo-main">
+            <div class="todo-name"></div>
+            <div class="todo-meta">${t.added || ''}</div>
+          </div>
+          <div class="todo-del" title="删除">${crossSVG}</div>`;
+        it.querySelector('.todo-name').textContent = t.name;
+        it.querySelector('.todo-check').addEventListener('click', ev=>{ ev.stopPropagation(); todos[i].done = !todos[i].done; renderTodos(); });
+        it.querySelector('.todo-main').addEventListener('click', ev=>{ ev.stopPropagation(); todos[i].done = !todos[i].done; renderTodos(); });
+        it.querySelector('.todo-del').addEventListener('click', ev=>{ ev.stopPropagation(); todos.splice(i,1); renderTodos(); });
+        it.addEventListener('dragstart', e=>{
+          dragFrom = i; it.classList.add('dragging'); e.dataTransfer.effectAllowed='move';
+        });
+        it.addEventListener('dragend', ()=>{
+          it.classList.remove('dragging');
+          document.querySelectorAll('.todo-item').forEach(n=>n.classList.remove('drop-above','drop-below'));
+          dragFrom = -1;
+        });
+        it.addEventListener('dragover', e=>{
+          if(dragFrom<0 || dragFrom===i) return;
+          e.preventDefault();
+          const r = it.getBoundingClientRect();
+          const below = (e.clientY - r.top) > r.height/2;
+          it.classList.toggle('drop-below', below);
+          it.classList.toggle('drop-above', !below);
+        });
+        it.addEventListener('dragleave', ()=> it.classList.remove('drop-above','drop-below'));
+        it.addEventListener('drop', e=>{
+          e.preventDefault();
+          it.classList.remove('drop-above','drop-below');
+          if(dragFrom<0 || dragFrom===i) return;
+          const r = it.getBoundingClientRect();
+          const below = (e.clientY - r.top) > r.height/2;
+          const moved = todos.splice(dragFrom,1)[0];
+          let target = i; if(dragFrom < i) target -= 1; if(below) target += 1;
+          todos.splice(target,0,moved);
+          renderTodos();
+        });
+        list.appendChild(it);
+      });
+    }
+    const left = todos.filter(t=>!t.done).length;
+    const foot = document.getElementById('todoFoot');
+    foot.textContent = todos.length===0 ? '' : (left===0 ? '全部完成 ✓' : `还有 ${left} 项未完成`);
+  }
+  function addTodo(val){
+    const v = (val||'').trim();
+    if(!v) return;
+    const now = new Date();
+    const h = String(now.getHours()).padStart(2,'0');
+    const m = String(now.getMinutes()).padStart(2,'0');
+    todos.push({name:v, done:false, added:`今天 ${h}:${m} · 侧栏速记`}); renderTodos();
+  }
+  const todoInput = document.getElementById('todoInput');
+  todoInput.addEventListener('keydown', e=>{
+    if(e.key==='Enter'){ e.preventDefault(); addTodo(todoInput.value); todoInput.value=''; todoInput.focus(); }
+  });
+  todoInput.addEventListener('paste', e=>{
+    const text = (e.clipboardData||window.clipboardData).getData('text');
+    if(text && text.indexOf('\n')>-1){
+      e.preventDefault();
+      text.split('\n').map(s=>s.trim()).filter(Boolean).forEach(addTodo);
+      todoInput.value=''; todoInput.focus();
+    }
+  });
+
+  // ---- 侧栏常驻速记 ----
+  const captureInput = document.getElementById('captureInput');
+  function flashCaptured(inp){
+    const old = inp.placeholder; inp.placeholder='已记 ✓'; inp.style.color='var(--primary)';
+    setTimeout(()=>{ inp.placeholder=old; inp.style.color=''; }, 900);
+  }
+  captureInput.addEventListener('keydown', e=>{
+    if(e.key==='Enter'){
+      e.preventDefault();
+      if(captureInput.value.trim()){ addTodo(captureInput.value); captureInput.value=''; flashCaptured(captureInput); }
+      captureInput.blur();
+    }
+  });
+  captureInput.addEventListener('paste', e=>{
+    const text = (e.clipboardData||window.clipboardData).getData('text');
+    if(text && text.indexOf('\n')>-1){
+      e.preventDefault();
+      text.split('\n').map(s=>s.trim()).filter(Boolean).forEach(addTodo);
+      captureInput.value=''; flashCaptured(captureInput); captureInput.blur();
+    }
+  });
+
+  // ---- Tab 切换 ----
+  const tabMeta = {
+    folder:{t:'文件夹', h:'点击入口卡片查看内部文件'},
+    launch:{t:'启动',   h:'输入软件名或网址，回车启动；点 ☆ 收藏常用'},
+    todo:{t:'待办',    h:'回车速记 · 拖动排序即优先级'},
+  };
+  document.querySelectorAll('.nav-item').forEach(item=>{
+    item.addEventListener('click', ()=>{
+      document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+      item.classList.add('active');
+      const tab = item.dataset.tab;
+      document.getElementById('folderPanel').style.display = tab==='folder' ? 'flex':'none';
+      document.getElementById('drawer').style.display      = tab==='folder' ? 'flex':'none';
+      document.getElementById('launchPanel').style.display = tab==='launch' ? 'flex':'none';
+      document.getElementById('todoPanel').style.display   = tab==='todo'   ? 'flex':'none';
+      if(tab!=='folder') closeDrawer();
+      if(tab==='todo') document.getElementById('todoInput').focus();
+      document.getElementById('pageTitle').textContent = tabMeta[tab].t;
+      document.getElementById('pageHint').textContent  = tabMeta[tab].h;
+    });
+  });
+
+  // ---- 主题（浅色默认，深色素开关 + localStorage 记忆） ----
+  const themeBtn = document.getElementById('themeBtn');
+  const themeLabel = document.getElementById('themeLabel');
+  function applyTheme(t){
+    if(t==='dark'){ document.documentElement.setAttribute('data-theme','dark'); themeLabel.textContent='深色'; }
+    else { document.documentElement.removeAttribute('data-theme'); themeLabel.textContent='浅色'; }
+  }
+  (function(){
+    let saved = null;
+    try { saved = localStorage.getItem('wb-theme'); } catch(e){}
+    applyTheme(saved || 'light');
+  })();
+  themeBtn.addEventListener('click', ()=>{
+    const isDark = document.documentElement.getAttribute('data-theme')==='dark';
+    const next = isDark ? 'light' : 'dark';
+    applyTheme(next);
+    try { localStorage.setItem('wb-theme', next); } catch(e){}
+  });
+
+  renderFolders(); renderApps(); renderUrls(); renderTodos();
+</script>
+</body>
+</html>
