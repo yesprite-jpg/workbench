@@ -153,6 +153,115 @@ def delete_entry(kind, key):
     return (True, None)
 
 
+def update_entry(kind, old_key, data):
+    """编辑一个入口：按原键(old_key=path/target)定位，整体改写 name + path/target + group。
+
+    校验点（与 add_entry 同源，但排除自身避免误判重复）：
+    - 名称必填；folder 路径须真实存在且是目录；app 须本地文件；url 须 http(s)
+    - 不允许与同类型其它入口重复（按归一后 path/target 比较，跳过自身索引）
+    返回 (ok, error)。
+    """
+    if kind not in ("folder", "app", "url"):
+        return (False, "未知类型")
+    if not isinstance(data, dict):
+        return (False, "参数格式错误")
+    cfg = load_cfg()
+    entries = cfg.get("entries", [])
+    ok = os.path.normpath((old_key or "").strip().replace("/", "\\"))
+    if kind == "folder":
+        idx = next((i for i, e in enumerate(entries)
+                    if e.get("type") in (None, "path")
+                    and os.path.normpath(e.get("path", "").replace("/", "\\")) == ok), None)
+    else:
+        idx = next((i for i, e in enumerate(entries)
+                    if e.get("type") == kind
+                    and os.path.normpath(e.get("target", "").replace("/", "\\")) == ok), None)
+    if idx is None:
+        return (False, "未找到该入口（可能已被删除）")
+    name = (data.get("name") or "").strip()
+    if not name:
+        return (False, "名称必填")
+    if kind == "folder":
+        raw = (data.get("path") or "").strip()
+        if not raw:
+            return (False, "文件夹路径必填")
+        abspath = os.path.abspath(raw.replace("/", "\\"))
+        if not os.path.isdir(abspath):
+            return (False, "该文件夹不存在或不是目录")
+        for i, e in enumerate(entries):
+            if i == idx:
+                continue
+            if e.get("path") and os.path.normpath(e["path"]) == os.path.normpath(abspath):
+                return (False, "该文件夹已在入口中")
+        entries[idx] = {"name": name, "path": abspath, "group": (data.get("group") or "").strip()}
+    else:
+        raw = (data.get("target") or "").strip()
+        if not raw:
+            return (False, "目标必填")
+        if kind == "url":
+            if not re.match(r"^https?://", raw, re.IGNORECASE):
+                return (False, "网址须以 http:// 或 https:// 开头")
+        else:
+            ap = os.path.abspath(raw.replace("/", "\\"))
+            if not os.path.isfile(ap):
+                return (False, "该软件路径不存在（v1 仅支持本地文件）")
+            raw = ap
+        for i, e in enumerate(entries):
+            if i == idx:
+                continue
+            if e.get("type") == kind and e.get("target") and os.path.normpath(e["target"]) == os.path.normpath(raw):
+                return (False, "该%s已在入口中" % ("软件" if kind == "app" else "网址"))
+        entries[idx] = {"name": name, "target": raw, "group": (data.get("group") or "").strip(), "type": kind}
+    save_cfg(cfg)
+    return (True, None)
+
+
+def delete_entries(kind, keys):
+    """批量删除：按 path/target 归一匹配多个键。返回 (removed_count, error)。"""
+    if kind not in ("folder", "app", "url"):
+        return (0, "未知类型")
+    if not isinstance(keys, (list, tuple)) or not keys:
+        return (0, "keys 必填")
+    cfg = load_cfg()
+    entries = cfg.get("entries", [])
+    nk = [os.path.normpath(k.strip().replace("/", "\\")) for k in keys]
+    if kind == "folder":
+        kept = [e for e in entries if not (
+            e.get("type") in (None, "path")
+            and os.path.normpath(e.get("path", "").replace("/", "\\")) in nk
+        )]
+    else:
+        kept = [e for e in entries if not (
+            e.get("type") == kind
+            and os.path.normpath(e.get("target", "").replace("/", "\\")) in nk
+        )]
+    removed = len(entries) - len(kept)
+    if removed == 0:
+        return (0, "未找到匹配入口")
+    cfg["entries"] = kept
+    save_cfg(cfg)
+    return (removed, None)
+
+
+def rename_group(kind, old, new):
+    """把指定类型下所有 group==old 的入口分组改名为 new（new 空 = 未分组）。返回改动条数。"""
+    if kind not in ("folder", "app", "url"):
+        return 0
+    cfg = load_cfg()
+    entries = cfg.get("entries", [])
+    old = (old or "").strip()
+    new = (new or "").strip()
+    n = 0
+    for e in entries:
+        is_kind = (e.get("type") == kind) or (kind == "folder" and e.get("type") in (None, "path"))
+        if is_kind and (e.get("group") or "").strip() == old:
+            e["group"] = new
+            n += 1
+    if n:
+        save_cfg(cfg)
+    return n
+
+
 def scan_entry(entry, vault_root, vault_id):
     """扫一个入口的直接子项，返回 (children, abspath)。"""
     raw = entry.get("path", "")

@@ -174,6 +174,8 @@ components:
     border: "1px dashed {colors.hairline}"
     rounded: "{rounded.md}"
     color: "{colors.muted}"
+    background: "transparent"
+    note: "若用原生 <button> 实现，必须显式重置 background/border/font-family，否则浏览器默认 buttonface 会在深色模式下呈现浅灰"
 ---
 
 ## 中文速查：这些英文 Token 是什么意思

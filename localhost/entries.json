@@ -5,7 +5,7 @@
     {
       "name": "待办 raw/todo",
       "path": "F:\\obsidianTemp\\maopao\\raw\\todo",
-      "group": "每日必看"
+      "group": "常用"
     },
     {
       "name": "收件箱 raw/inbox",
@@ -15,22 +15,22 @@
     {
       "name": "媒体库 mediaTemp",
       "path": "F:\\mediaTemp",
-      "group": "外接目录"
+      "group": "常用"
     },
     {
       "name": "故事课",
       "path": "F:\\obsidianTemp\\maopao\\raw\\source\\srt\\老白\\故事课",
-      "group": "临时"
+      "group": "常用"
     },
     {
       "name": "分镜课",
       "path": "F:\\obsidianTemp\\maopao\\raw\\source\\srt\\老白\\分镜课",
-      "group": "临时"
+      "group": "常用"
     },
     {
       "name": "调研及剪藏",
       "path": "F:\\obsidianTemp\\maopao\\raw\\inbox\\调研及剪藏",
-      "group": "临时"
+      "group": "常用"
     },
     {
       "name": "mpv 播放器",

@@ -6,6 +6,10 @@
 - POST /api/open  {path} : 服务端 subprocess 拉 explorer.exe 弹资源管理器（白名单）
 - POST /api/allow {path} : 临时入口注册进进程内白名单（不落盘）
 - GET /api/scan?path=    : 无白名单扫一次（供临时入口拉真实子项）
+- POST /api/folder/add {name,path,group}           : 新增
+- POST /api/folder/update {oldKey,name,path,group} : 编辑（按原 path 定位）
+- POST /api/folder/delete {path} | {keys:[...]}    : 删除 / 批量删除
+- POST /api/folder/rename-group {old,new}         : 分组重命名（空 new=未分组）
 URI 坑全部锁在 core.make_link / find_vault_id。
 """
 import os
@@ -53,12 +57,36 @@ def handle_add(ctx):
     ctx.ok({"ok": True})
 
 
+def handle_update(ctx):
+    if not isinstance(ctx.body, dict):
+        return ctx.err(400, "参数格式错误")
+    old = (ctx.body.get("oldKey") or "").strip()
+    ok, err = core.update_entry("folder", old, ctx.body)
+    if not ok:
+        return ctx.err(400, err)
+    ctx.ok({"ok": True})
+
+
 def handle_delete(ctx):
     body = ctx.body if isinstance(ctx.body, dict) else {}
+    keys = body.get("keys")
+    if isinstance(keys, list) and keys:
+        n, err = core.delete_entries("folder", keys)
+        if err:
+            return ctx.err(400, err)
+        return ctx.ok({"ok": True, "count": n})
     ok, err = core.delete_entry("folder", body.get("path", ""))
     if not ok:
         return ctx.err(400, err)
     ctx.ok({"ok": True})
+
+
+def handle_rename_group(ctx):
+    body = ctx.body if isinstance(ctx.body, dict) else {}
+    old = (body.get("old") or "").strip()
+    new = (body.get("new") or "").strip()
+    n = core.rename_group("folder", old, new)
+    ctx.ok({"ok": True, "count": n})
 
 
 def handle_drawer(ctx):
@@ -129,7 +157,9 @@ def routes():
     return {
         "/api/folder/list": handle_list,
         "/api/folder/add": handle_add,
+        "/api/folder/update": handle_update,
         "/api/folder/delete": handle_delete,
+        "/api/folder/rename-group": handle_rename_group,
         "/api/folder/drawer": handle_drawer,
         "/api/open": handle_open,
         "/api/allow": handle_allow,

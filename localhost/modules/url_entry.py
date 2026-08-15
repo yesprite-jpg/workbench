@@ -1,8 +1,12 @@
 # -*- coding: utf-8 -*-
 """网址入口模块（url）。
 
-- GET /api/url/list  : 返回 type=url 入口（白名单）
+- GET /api/url/list   : 返回 type=url 入口（白名单）
 - POST /api/url/open {target} : 默认浏览器拉起（必须白名单）
+- POST /api/url/add {name,target,group}            : 新增
+- POST /api/url/update {oldKey,name,target,group}  : 编辑（按原 target 定位）
+- POST /api/url/delete {target} | {keys:[...]}     : 删除 / 批量删除
+- POST /api/url/rename-group {old,new}            : 分组重命名
 与 app_launch 共享『启动』Tab。
 """
 import webbrowser
@@ -30,12 +34,36 @@ def handle_add(ctx):
     ctx.ok({"ok": True})
 
 
+def handle_update(ctx):
+    if not isinstance(ctx.body, dict):
+        return ctx.err(400, "参数格式错误")
+    old = (ctx.body.get("oldKey") or "").strip()
+    ok, err = core.update_entry("url", old, ctx.body)
+    if not ok:
+        return ctx.err(400, err)
+    ctx.ok({"ok": True})
+
+
 def handle_delete(ctx):
     body = ctx.body if isinstance(ctx.body, dict) else {}
+    keys = body.get("keys")
+    if isinstance(keys, list) and keys:
+        n, err = core.delete_entries("url", keys)
+        if err:
+            return ctx.err(400, err)
+        return ctx.ok({"ok": True, "count": n})
     ok, err = core.delete_entry("url", body.get("target", ""))
     if not ok:
         return ctx.err(400, err)
     ctx.ok({"ok": True})
+
+
+def handle_rename_group(ctx):
+    body = ctx.body if isinstance(ctx.body, dict) else {}
+    old = (body.get("old") or "").strip()
+    new = (body.get("new") or "").strip()
+    n = core.rename_group("url", old, new)
+    ctx.ok({"ok": True, "count": n})
 
 
 def handle_open(ctx):
@@ -58,6 +86,8 @@ def routes():
     return {
         "/api/url/list": handle_list,
         "/api/url/add": handle_add,
+        "/api/url/update": handle_update,
         "/api/url/delete": handle_delete,
+        "/api/url/rename-group": handle_rename_group,
         "/api/url/open": handle_open,
     }

@@ -3,6 +3,10 @@
 
 - GET /api/app/list   : 返回 type=app 入口（白名单）
 - POST /api/app/launch {target} : 服务端 subprocess 拉起 exe/lnk/cmd（必须白名单）
+- POST /api/app/add {name,target,group}            : 新增
+- POST /api/app/update {oldKey,name,target,group}  : 编辑（按原 target 定位）
+- POST /api/app/delete {target} | {keys:[...]}     : 删除 / 批量删除
+- POST /api/app/rename-group {old,new}            : 分组重命名
 v1 不做命令/脚本（带参数的进阶形态）。
 """
 import os
@@ -31,12 +35,36 @@ def handle_add(ctx):
     ctx.ok({"ok": True})
 
 
+def handle_update(ctx):
+    if not isinstance(ctx.body, dict):
+        return ctx.err(400, "参数格式错误")
+    old = (ctx.body.get("oldKey") or "").strip()
+    ok, err = core.update_entry("app", old, ctx.body)
+    if not ok:
+        return ctx.err(400, err)
+    ctx.ok({"ok": True})
+
+
 def handle_delete(ctx):
     body = ctx.body if isinstance(ctx.body, dict) else {}
+    keys = body.get("keys")
+    if isinstance(keys, list) and keys:
+        n, err = core.delete_entries("app", keys)
+        if err:
+            return ctx.err(400, err)
+        return ctx.ok({"ok": True, "count": n})
     ok, err = core.delete_entry("app", body.get("target", ""))
     if not ok:
         return ctx.err(400, err)
     ctx.ok({"ok": True})
+
+
+def handle_rename_group(ctx):
+    body = ctx.body if isinstance(ctx.body, dict) else {}
+    old = (body.get("old") or "").strip()
+    new = (body.get("new") or "").strip()
+    n = core.rename_group("app", old, new)
+    ctx.ok({"ok": True, "count": n})
 
 
 def handle_launch(ctx):
@@ -60,6 +88,8 @@ def routes():
     return {
         "/api/app/list": handle_list,
         "/api/app/add": handle_add,
+        "/api/app/update": handle_update,
         "/api/app/delete": handle_delete,
+        "/api/app/rename-group": handle_rename_group,
         "/api/app/launch": handle_launch,
     }
