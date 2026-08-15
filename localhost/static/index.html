@@ -96,6 +96,10 @@
   .card-edit{position:absolute;top:13px;right:38px;width:15px;height:15px;color:var(--muted-light);cursor:pointer;opacity:0;transition:opacity .12s,color .12s}
   .card:hover .card-edit{opacity:1}
   .card-edit:hover{color:var(--primary)}
+  .card-open{position:absolute;right:38px;bottom:14px;width:15px;height:15px;color:var(--muted-light);cursor:pointer;opacity:0;transition:background .12s,color .12s}
+  .card:hover .card-open{opacity:1}
+  .card-open:hover{color:var(--primary)}
+  .card.sm .card-open{bottom:12px}
   .card.sm{padding:16px 20px}
   .card.sm .card-del{bottom:12px}
   .card.sm .c-name{font-size:15px}
@@ -352,7 +356,8 @@ const ICON = {
   x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 5v14M5 12h14"/></svg>',
   pencil:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 20h4L18 10l-4-4L4 16v4z"/><path d="M14 6l4 4"/></svg>',
-  caret:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 6l6 6-6 6"/></svg>'
+  caret:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 6l6 6-6 6"/></svg>',
+  arrow:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'
 };
 const ICON_NAME = {folder:'folder', launch:'rocket', todo:'checkSquare'};
 const CAP = {folder:8, app:5, url:5};   // 收藏上限（刻意为之，勿统一）
@@ -455,6 +460,17 @@ async function openUrl(target){
   try{ await api('/api/url/open',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({target})}); }
   catch(e){ alert('打开失败：'+e.message); }
 }
+// 卡片箭头：按类型打开对应入口（folder -> 资源管理器打开文件夹）
+function openEntry(type, item){
+  if(type==='folder'){
+    const link = 'file:///' + (item.path||'').replace(/\\/g,'/');
+    openLink(link, item.name);
+  } else if(type==='app'){
+    launchApp(item.target);
+  } else if(type==='url'){
+    openUrl(item.target);
+  }
+}
 
 // ===== 卡片构建（共用：常用 + 全部）=====
 function cardMeta(type, item){
@@ -475,9 +491,11 @@ function buildCard(type, item){
     '<div class="c-name">'+esc(item.name)+'</div>'+
     (meta?'<div class="c-meta">'+esc(meta)+'</div>':'')+
     '<span class="card-edit" data-act="edit" title="编辑入口">'+ICON.pencil+'</span>'+
+    '<span class="card-open" data-act="open" title="打开">'+ICON.arrow+'</span>'+
     '<span class="card-del" data-act="del" title="删除入口">'+ICON.x+'</span>';
   card.querySelector('[data-act="star"]').onclick=(ev)=>{ ev.stopPropagation(); toggleFav(type,key); refreshAll(); };
   card.querySelector('[data-act="edit"]').onclick=(ev)=>{ ev.stopPropagation(); openEdit(type,item); };
+  card.querySelector('[data-act="open"]').onclick=(ev)=>{ ev.stopPropagation(); openEntry(type,item); };
   card.querySelector('[data-act="del"]').onclick=(ev)=>{ ev.stopPropagation(); delOne(type,key,item.name); };
   card.onclick=(ev)=>{
     if(selMode){ ev.stopPropagation(); toggleSelect(type,key); return; }
