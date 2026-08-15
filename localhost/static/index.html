@@ -201,6 +201,8 @@
   .d-divider{border:0;border-top:1px solid var(--hairline);margin:0 0 16px}
   .file-row{display:flex;align-items:center;gap:12px;padding:14px 0;cursor:pointer}
   .file-row:hover .f-name{color:#cccccc}
+  .file-row.dir .f-name{color:var(--primary)}
+  .file-row.dir svg{color:var(--primary)}
   .file-row svg{width:15px;height:15px;color:var(--muted);flex:none}
   .f-name{font-size:14px;flex:1}
   .f-time{font-size:12px;color:var(--muted);flex:none}
@@ -848,21 +850,45 @@ document.getElementById('quick').addEventListener('keydown',ev=>{
 
 // ===== 抽屉（项目资料）=====
 // §8 抽屉机制：A/B/C 待 PM 拍板，本期保持现有「覆盖 + .main.shifted 混合态」不改动。
-async function openDrawer(path, titleOverride){
+// 抽屉内导航：文件夹点击就地进入子目录（drawerStack 记录历史），文件点击才按原方式打开。
+let drawerStack=[];   // [{path,title}] 导航历史，栈顶为当前目录的父级
+
+async function drawerRender(path, title){
   document.getElementById('drawer').classList.add('open');
   document.getElementById('main').classList.add('shifted');
   try{
     const d=await api('/api/folder/drawer?path='+encodeURIComponent(path));
-    document.getElementById('drawer-title').textContent=titleOverride||d.name;
+    document.getElementById('drawer-title').textContent=title||d.name;
     document.getElementById('drawer-sub').textContent=d.files.length+' 项 · 最近修改';
+    // 返回标签：栈空=关闭抽屉，否则回上一级（显示父目录名）
+    document.getElementById('drawer-back-label').textContent =
+      drawerStack.length ? ('← '+drawerStack[drawerStack.length-1].title) : '← 文件夹';
     const fl=document.getElementById('drawer-files'); fl.innerHTML='';
     d.files.forEach(f=>{
-      const r=document.createElement('div'); r.className='file-row';
-      r.innerHTML=ICON.file+'<span class="f-name">'+esc(f.name)+'</span><span class="f-time">'+esc(f.mtime)+'</span>';
-      r.onclick=()=>openLink(f.link, f.name);
+      const r=document.createElement('div'); r.className='file-row'+(f.is_dir?' dir':'');
+      r.innerHTML=(f.is_dir?ICON.folder:ICON.file)+'<span class="f-name">'+esc(f.name)+'</span><span class="f-time">'+esc(f.mtime)+'</span>';
+      if(f.is_dir){
+        r.onclick=()=>{ drawerStack.push({path:path, title:title||d.name}); drawerRender(f.path, f.name); };
+      }else{
+        r.onclick=()=>openLink(f.link, f.name);
+      }
       fl.appendChild(r);
     });
   }catch(e){ console.warn(e); }
+}
+// 入口：打开某个文件夹（重置历史栈）
+async function openDrawer(path, titleOverride){
+  drawerStack=[];
+  await drawerRender(path, titleOverride);
+}
+// 返回：有历史则回上一级，无则关闭抽屉
+function drawerBack(){
+  if(drawerStack.length){
+    const prev=drawerStack.pop();
+    drawerRender(prev.path, prev.title);
+  }else{
+    closeDrawer();
+  }
 }
 function closeDrawer(){
   document.getElementById('drawer').classList.remove('open');
@@ -870,8 +896,7 @@ function closeDrawer(){
 }
 document.getElementById('drawer-close').innerHTML=ICON.x;
 document.getElementById('drawer-close').onclick=closeDrawer;
-document.getElementById('drawer-back').onclick=closeDrawer;
-document.getElementById('drawer-back-label').textContent='← 文件夹';
+document.getElementById('drawer-back').onclick=drawerBack;
 
 // ===== 主题 =====
 document.getElementById('theme').innerHTML=ICON.sun;
