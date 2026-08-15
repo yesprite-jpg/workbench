@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>动效样板间 · 工作台</title>
+<style>
+  :root{
+    --bg:#000000; --surface:#0a0a0a; --text:#ffffff; --muted:#666666;
+    --muted-light:#888888; --hairline:#333333; --hairline-hover:#555555;
+    --primary:#4285f4; --radius:2px;
+  }
+  [data-theme="light"]{
+    --bg:#ffffff; --surface:#fafafa; --text:#000000; --muted:#999999;
+    --muted-light:#666666; --hairline:#e0e0e0; --hairline-hover:#cccccc;
+    --primary:#1967d2;
+  }
+
+  /* ===== Motion tokens：三套方案只差这几个值 ===== */
+  body[data-motion="none"]{
+    --d-i:0ms; --d-f:0ms; --d-b:0ms; --d-s:0ms;
+    --ease:linear; --shift:0px; --stag:0ms; --lift:0px;
+    --pop:linear; --pop-start:1; --pop-mid:1;
+  }
+  body[data-motion="a"]{
+    --d-i:100ms; --d-f:120ms; --d-b:160ms; --d-s:200ms;
+    --ease:ease; --shift:0px; --stag:20ms; --lift:0px;
+    --pop:ease; --pop-start:1; --pop-mid:1.12;
+  }
+  body[data-motion="b"]{
+    --d-i:120ms; --d-f:140ms; --d-b:200ms; --d-s:240ms;
+    --ease:cubic-bezier(.22,1,.36,1); --shift:6px; --stag:30ms; --lift:-1px;
+    --pop:cubic-bezier(.34,1.56,.64,1); --pop-start:.8; --pop-mid:1.2;
+  }
+  @media (prefers-reduced-motion: reduce){
+    body{--d-i:1ms!important;--d-f:1ms!important;--d-b:1ms!important;--d-s:1ms!important;--shift:0px!important;--lift:0px!important;}
+  }
+
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--bg); color:var(--text); min-height:100vh;
+    font-family:-apple-system,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;
+  }
+  .wrap{max-width:1180px; margin:0 auto; padding:48px 56px 96px;}
+
+  .eyebrow{font-size:11px; font-weight:500; letter-spacing:2.5px; text-transform:uppercase; color:var(--muted);}
+  h1{font-size:52px; font-weight:500; letter-spacing:-.5px; line-height:1.1; margin:8px 0 8px;}
+  .lede{font-size:13px; color:var(--muted); line-height:1.5; max-width:620px;}
+
+  /* 方案切换 */
+  .switcher{display:flex; gap:0; margin:32px 0 8px; width:fit-content;}
+  .switcher button{
+    background:none; border:1px solid var(--hairline); border-left-width:0;
+    color:var(--muted); font-size:13px; padding:9px 20px; cursor:pointer;
+    font-family:inherit; transition:color var(--d-i) var(--ease), border-color var(--d-i) var(--ease);
+  }
+  .switcher button:first-child{border-left-width:1px; border-radius:var(--radius) 0 0 var(--radius);}
+  .switcher button:last-child{border-radius:0 var(--radius) var(--radius) 0;}
+  .switcher button:hover{color:var(--text);}
+  .switcher button.on{color:var(--text); border-color:var(--text);}
+  .switcher button.on + button{border-left-color:var(--text);}
+  .readout{font-size:11px; color:var(--muted); margin-top:12px; font-variant-numeric:tabular-nums;}
+  .readout b{color:var(--muted-light); font-weight:400;}
+
+  hr.div{border:none; border-top:1px solid var(--hairline); margin:48px 0;}
+
+  /* 演示格 */
+  .grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(330px,1fr)); gap:16px;}
+  .cell{border:1px solid var(--hairline); border-radius:var(--radius); padding:20px; position:relative;}
+  .cell-head{display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:4px;}
+  .cell-title{font-size:15px; font-weight:500;}
+  .cell-note{font-size:12px; color:var(--muted); line-height:1.5; margin-bottom:20px;}
+  .replay{
+    background:none; border:1px solid var(--hairline); color:var(--muted);
+    font-size:11px; padding:4px 10px; border-radius:var(--radius); cursor:pointer;
+    font-family:inherit; flex-shrink:0;
+    transition:color var(--d-i) var(--ease), border-color var(--d-i) var(--ease);
+  }
+  .replay:hover{color:var(--text); border-color:var(--hairline-hover);}
+  .stage{min-height:132px;}
+
+  /* 1 导航选中 */
+  .nav-demo{padding-left:20px;}
+  .nav-item{
+    display:flex; align-items:center; gap:12px; padding:10px 0; font-size:14px;
+    color:var(--muted); background:none; border:none; cursor:pointer; width:100%;
+    text-align:left; position:relative; font-family:inherit;
+    transition:color var(--d-b) var(--ease);
+  }
+  .nav-item svg{width:16px; height:16px; flex-shrink:0;}
+  .nav-item:hover{color:var(--text);}
+  .nav-item::before{
+    content:''; position:absolute; left:-20px; top:50%; width:1px; height:20px;
+    background:var(--text); transform:translateY(-50%) scaleY(0);
+    transition:transform var(--d-b) var(--ease);
+  }
+  .nav-item.active{color:var(--text);}
+  .nav-item.active::before{transform:translateY(-50%) scaleY(1);}
+
+  /* 2 Tab 切换 */
+  .tabbar{display:flex; gap:20px; margin-bottom:16px;}
+  .tabbar button{
+    background:none; border:none; padding:0 0 6px; font-size:13px; color:var(--muted);
+    cursor:pointer; font-family:inherit; position:relative;
+    transition:color var(--d-b) var(--ease);
+  }
+  .tabbar button::after{
+    content:''; position:absolute; left:0; right:0; bottom:0; height:1px; background:var(--text);
+    transform:scaleX(0); transform-origin:left; transition:transform var(--d-b) var(--ease);
+  }
+  .tabbar button.on{color:var(--text);}
+  .tabbar button.on::after{transform:scaleX(1);}
+  .panel{display:none;}
+  .panel.on{display:block; animation:panelIn var(--d-b) var(--ease) both;}
+  .panel.out{display:block; animation:panelOut var(--d-f) ease both;}
+  @keyframes panelIn{from{opacity:0; transform:translateY(var(--shift));} to{opacity:1; transform:none;}}
+  @keyframes panelOut{from{opacity:1; transform:none;} to{opacity:0; transform:translateY(calc(var(--shift) * -.6));}}
+  .panel h3{font-size:26px; font-weight:500; margin:0 0 4px;}
+  .panel p{font-size:13px; color:var(--muted); margin:0;}
+
+  /* 3 输入聚焦 */
+  .field{position:relative; padding-bottom:1px;}
+  .field input{
+    width:100%; background:none; border:none; border-bottom:1px solid var(--hairline);
+    color:var(--text); font-size:22px; padding:12px 0; outline:none; font-family:inherit;
+  }
+  .field input::placeholder{color:var(--muted); transition:transform var(--d-b) var(--ease);}
+  .field::after{
+    content:''; position:absolute; left:0; bottom:0; height:1px; width:100%; background:var(--text);
+    transform:scaleX(0); transform-origin:left; transition:transform var(--d-s) var(--ease);
+  }
+  .field.focused::after{transform:scaleX(1);}
+  .field.focused input::placeholder{transform:translateY(-2px);}
+
+  /* 4 卡片 + 星标 */
+  .cards{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+  .card{
+    border:1px solid var(--hairline); border-radius:var(--radius); padding:16px 20px;
+    cursor:pointer; position:relative;
+    transition:border-color var(--d-i) var(--ease), transform var(--d-i) var(--ease);
+  }
+  .card:hover{border-color:var(--hairline-hover); transform:translateY(var(--lift));}
+  .card:active{transform:scale(.996);}
+  .card:hover .card-name{color:var(--text);}
+  .card-name{font-size:15px; font-weight:500; color:var(--muted-light); margin-bottom:4px; transition:color var(--d-i) var(--ease);}
+  .card-meta{font-size:12px; color:var(--muted);}
+  .star{
+    position:absolute; top:12px; right:12px; background:none; border:none; padding:2px;
+    color:var(--muted); cursor:pointer; line-height:0;
+    transition:color var(--d-f) var(--ease);
+  }
+  .star svg{width:14px; height:14px;}
+  .star:hover{color:var(--text);}
+  .star.on{color:var(--primary);}
+  .star.pop svg{animation:starPop var(--d-s) var(--pop) both;}
+  @keyframes starPop{
+    0%{transform:scale(var(--pop-start));}
+    55%{transform:scale(var(--pop-mid));}
+    100%{transform:scale(1);}
+  }
+
+  /* 5 待办 */
+  .todo-add{
+    width:100%; background:none; border:none; border-bottom:1px solid var(--hairline);
+    color:var(--text); font-size:15px; padding:8px 0; outline:none; font-family:inherit; margin-bottom:8px;
+    transition:border-color var(--d-i) var(--ease);
+  }
+  .todo-add:focus{border-color:var(--hairline-hover);}
+  .todo-add::placeholder{color:var(--muted);}
+  .todo{
+    display:flex; align-items:center; gap:12px; padding:13px 0;
+    border-bottom:1px solid #222222; position:relative;
+  }
+  [data-theme="light"] .todo{border-bottom-color:#f0f0f0;}
+  .todo.enter{animation:rowIn var(--d-s) var(--ease) both;}
+  .todo.leaving{opacity:0; transition:opacity var(--d-f) ease;}
+  @keyframes rowIn{from{opacity:0; transform:translateY(var(--shift));} to{opacity:1; transform:none;}}
+  .check{
+    width:16px; height:16px; flex-shrink:0; border:1px solid var(--hairline); border-radius:var(--radius);
+    display:flex; align-items:center; justify-content:center; cursor:pointer;
+    transition:border-color var(--d-i) var(--ease);
+  }
+  .check:hover{border-color:var(--text);}
+  .check span{
+    font-size:11px; line-height:1; color:var(--text); opacity:0; transform:scale(.6);
+    transition:opacity var(--d-f) var(--ease), transform var(--d-f) var(--pop);
+  }
+  .todo.done .check span{opacity:1; transform:scale(1);}
+  .todo-text{
+    flex:1; font-size:15px; color:var(--text); position:relative;
+    transition:color var(--d-b) var(--ease);
+  }
+  .todo-text::after{
+    content:''; position:absolute; left:0; right:0; top:53%; height:1px; background:currentColor;
+    transform:scaleX(0); transform-origin:left; transition:transform var(--d-s) var(--ease);
+  }
+  .todo.done .todo-text{color:var(--muted);}
+  .todo.done .todo-text::after{transform:scaleX(1);}
+  .todo-del{
+    background:none; border:none; color:var(--muted); cursor:pointer; font-size:13px;
+    opacity:0; padding:4px; line-height:1; font-family:inherit;
+    transition:opacity var(--d-i) var(--ease), color var(--d-i) var(--ease);
+  }
+  .todo:hover .todo-del{opacity:1;}
+  .todo-del:hover{color:var(--text);}
+
+  /* 6 首屏进场 */
+  .hero-line{opacity:1;}
+  .hero-line.anim{animation:rowIn var(--d-b) var(--ease) both;}
+  .hero-e{font-size:12px; color:var(--muted-light); margin-bottom:2px;}
+  .hero-t{font-size:32px; font-weight:500; letter-spacing:-.5px; margin:0 0 6px;}
+  .hero-m{font-size:12px; color:var(--muted);}
+  .hero-p{font-size:11px; color:#444444; margin-bottom:14px;}
+  [data-theme="light"] .hero-p{color:#aaaaaa;}
+  .btn-line{
+    display:inline-block; border:1px solid var(--hairline); color:var(--text); background:none;
+    font-size:12px; padding:7px 16px; border-radius:var(--radius); cursor:pointer; font-family:inherit;
+    transition:border-color var(--d-i) var(--ease);
+  }
+  .btn-line:hover{border-color:var(--text);}
+
+  /* 抽屉 */
+  .drawer{
+    position:fixed; top:0; right:0; width:380px; height:100vh; z-index:100;
+    background:var(--surface); border-left:1px solid var(--hairline);
+    padding:32px 28px; transform:translateX(100%);
+    transition:transform var(--d-f) var(--ease);
+  }
+  .drawer.open{transform:none; transition-duration:var(--d-s);}
+  .drawer-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:24px;}
+  .drawer-back{
+    display:inline-flex; align-items:center; gap:6px; border:1px solid var(--hairline);
+    border-radius:20px; padding:6px 14px; font-size:12px; color:var(--muted-light);
+    background:none; cursor:pointer; font-family:inherit;
+    transition:color var(--d-i) var(--ease), border-color var(--d-i) var(--ease);
+  }
+  .drawer-back:hover{color:var(--text); border-color:var(--text);}
+  .drawer-close{
+    background:none; border:none; color:var(--muted); cursor:pointer; padding:7px;
+    line-height:0; transition:color var(--d-i) var(--ease);
+  }
+  .drawer-close svg{width:18px; height:18px;}
+  .drawer-close:hover{color:var(--text);}
+  .drawer-title{font-size:26px; font-weight:500; margin-bottom:4px;}
+  .drawer-sub{font-size:13px; color:var(--muted); margin-bottom:24px;}
+  .drawer hr{border:none; border-top:1px solid var(--hairline); margin:0 0 8px;}
+  .file-row{display:flex; align-items:center; gap:12px; padding:13px 0; font-size:14px;}
+  .file-row svg{width:16px; height:16px; color:var(--muted); flex-shrink:0;}
+  .file-row span{flex:1; transition:color var(--d-i) var(--ease);}
+  .file-row:hover span{color:var(--muted-light);}
+  .file-row time{font-size:12px; color:var(--muted);}
+
+  /* Toast / Veil */
+  .toast{
+    position:fixed; left:24px; bottom:24px; z-index:200; pointer-events:none;
+    border:1px solid var(--hairline); background:var(--bg); color:var(--text);
+    font-size:13px; padding:10px 16px; border-radius:var(--radius);
+    opacity:0; transform:translateY(var(--shift));
+    transition:opacity var(--d-b) var(--ease), transform var(--d-b) var(--ease);
+  }
+  .toast.show{opacity:1; transform:none;}
+  #veil{position:fixed; inset:0; z-index:900; opacity:0; pointer-events:none;}
+
+  .foot{font-size:11px; color:var(--muted); margin-top:48px; line-height:1.8;}
+</style>
+</head>
+
+<body data-theme="dark" data-motion="a">
+<div id="veil"></div>
+
+<div class="wrap">
+  <div class="eyebrow">Motion Lab</div>
+  <h1>动效样板间</h1>
+  <p class="lede">
+    同一套组件、同一份实现，切换下面的开关即可对比三种状态。方案 A 与 B 的差别只在 7 个 CSS 变量（时长 / 曲线 / 位移 / 弹性），
+    所以先上 A、之后随时切 B，不用重写任何组件。
+  </p>
+
+  <div class="switcher">
+    <button data-m="none" onclick="setMotion('none')">现状（无动效）</button>
+    <button data-m="a" class="on" onclick="setMotion('a')">方案 A · 线的语言</button>
+    <button data-m="b" onclick="setMotion('b')">方案 B · 浮起一层</button>
+  </div>
+  <div class="readout" id="readout"></div>
+
+  <hr class="div">
+
+  <div class="grid">
+
+    <!-- 1 导航选中 -->
+    <div class="cell">
+      <div class="cell-head"><div class="cell-title">导航选中态</div></div>
+      <div class="cell-note">1px 竖线从中心生长（scaleY），不是"啪"地出现。A / B 一致。</div>
+      <div class="stage nav-demo">
+        <button class="nav-item active" onclick="pickNav(this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg>
+          文件夹
+        </button>
+        <button class="nav-item" onclick="pickNav(this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91 0Z"/><path d="M12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2Z"/></svg>
+          启动
+        </button>
+        <button class="nav-item" onclick="pickNav(this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          待办
+        </button>
+      </div>
+    </div>
+
+    <!-- 2 Tab 切换 -->
+    <div class="cell">
+      <div class="cell-head"><div class="cell-title">Tab 切换</div></div>
+      <div class="cell-note">A = 纯交叉淡，视线不动。B = 内容恒定从下方 6px 落入，建立"翻页"空间感。</div>
+      <div class="stage">
+        <div class="tabbar">
+          <button class="on" onclick="pickTab(0,this)">文件夹</button>
+          <button onclick="pickTab(1,this)">启动</button>
+          <button onclick="pickTab(2,this)">待办</button>
+        </div>
+        <div id="panels">
+          <div class="panel on"><h3>项目资料</h3><p>12 项 · 今天 14:32 修改</p></div>
+          <div class="panel"><h3>常用软件</h3><p>5 个 · 回车即启动</p></div>
+          <div class="panel"><h3>今日待办</h3><p>3 项待办 · 1 项已完成</p></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3 输入聚焦 -->
+    <div class="cell">
+      <div class="cell-head"><div class="cell-title">输入聚焦</div></div>
+      <div class="cell-note">底线自左向右画出（scaleX），替代现在几乎看不见的 #333→#555 色变。</div>
+      <div class="stage">
+        <div class="field" id="field1">
+          <input placeholder="打开软件或输入网址，回车启动…"
+            onfocus="field1.classList.add('focused')" onblur="field1.classList.remove('focused')">
+        </div>
+      </div>
+    </div>
+
+    <!-- 4 卡片 + 星标 -->
+    <div class="cell">
+      <div class="cell-head"><div class="cell-title">卡片 hover / 星标点亮</div></div>
+      <div class="cell-note">点星标看差别：A 轻脉冲 1.12×；B 弹性 0.8→1.2×（全站唯一允许"有情绪"的动作）。B 的卡片 hover 另有 1px 上浮。</div>
+      <div class="stage">
+        <div class="cards">
+          <div class="card">
+            <button class="star on" onclick="toggleStar(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
+            <div class="card-name">设计稿</div><div class="card-meta">文件夹 · 6 项 · 昨天</div>
+          </div>
+          <div class="card">
+            <button class="star" onclick="toggleStar(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
+            <div class="card-name">分镜课笔记</div><div class="card-meta">文件夹 · 4 项 · 周一</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5 待办 -->
+    <div class="cell">
+      <div class="cell-head">
+        <div class="cell-title">待办：勾选 / 增删 / 让位</div>
+        <button class="replay" onclick="resetTodos()">重置</button>
+      </div>
+      <div class="cell-note">勾选 = ✓ 弹入 + 删除线自左画出。增删用 FLIP：其余条目以 transform 滑动让位，不再瞬移。</div>
+      <div class="stage">
+        <input class="todo-add" placeholder="随手记，回车即存…" onkeydown="addTodo(event)">
+        <div id="todoList"></div>
+      </div>
+    </div>
+
+    <!-- 6 首屏进场 -->
+    <div class="cell">
+      <div class="cell-head">
+        <div class="cell-title">首屏进场</div>
+        <button class="replay" onclick="playHero()">重播</button>
+      </div>
+      <div class="cell-note">A 无位移只淡入；B 逐行 fade-up 6px、40ms 递进，总时长压在 400ms 内。</div>
+      <div class="stage" id="hero">
+        <div class="hero-line hero-e">继续上次</div>
+        <div class="hero-line hero-t">项目资料</div>
+        <div class="hero-line hero-m">12 项 · 今天 14:32 修改</div>
+        <div class="hero-line hero-p">F:\workbench\projects</div>
+        <div class="hero-line"><button class="btn-line" onclick="openDrawer()">打开 →</button></div>
+      </div>
+    </div>
+
+    <!-- 7 抽屉 -->
+    <div class="cell">
+      <div class="cell-head">
+        <div class="cell-title">抽屉滑入 + 内容分层</div>
+        <button class="replay" onclick="openDrawer()">打开</button>
+      </div>
+      <div class="cell-note">进场 A 200ms / B 240ms 缓出曲线；关闭统一更快（120–140ms）。内部头部→标题→文件行逐段 stagger，不再"内容早就在那儿"。</div>
+      <div class="stage">
+        <div class="hero-m" style="margin-bottom:12px;">主区不再跟着 padding 重排——抽屉是覆盖式浮层。</div>
+        <button class="btn-line" onclick="openDrawer()">打开「项目资料」</button>
+      </div>
+    </div>
+
+    <!-- 8 主题 / Toast -->
+    <div class="cell">
+      <div class="cell-head"><div class="cell-title">主题切换 / Toast</div></div>
+      <div class="cell-note">主题：旧底色遮罩淡出，消除黑白瞬闪（不 transition background-color）。Toast：替换现在的 3 处原生 alert()。</div>
+      <div class="stage">
+        <button class="btn-line" onclick="toggleTheme()">切换深浅</button>
+        <button class="btn-line" style="margin-left:8px;" onclick="showToast('常用入口最多保留 8 个')">触发提示</button>
+        <button class="btn-line" style="margin-left:8px;" onclick="showToast('已存入待办 · 3 项')">速记落库反馈</button>
+      </div>
+    </div>
+
+  </div>
+
+  <p class="foot">
+    规范：docs/MOTION.zh.md · 视觉基准：docs/DESIGN.zh.md<br>
+    本样板间遵守：纯黑底 / hairline 分隔 / 2px 圆角 / 单一蓝 / 无阴影渐变 / 内联 SVG 图标 / 支持 prefers-reduced-motion。
+  </p>
+</div>
+
+<!-- 抽屉 -->
+<div class="drawer" id="drawer">
+  <div class="drawer-head">
+    <button class="drawer-back" onclick="closeDrawer()">← 文件夹</button>
+    <button class="drawer-close" onclick="closeDrawer()" title="关闭">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+  <div class="drawer-title">项目资料</div>
+  <div class="drawer-sub">12 项 · 最近修改 今天</div>
+  <hr>
+  <div id="drawerFiles"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- token 读取 ---------- */
+const cs = () => getComputedStyle(document.body);
+const ms = n => parseFloat(cs().getPropertyValue(n)) || 0;
+const val = n => cs().getPropertyValue(n).trim();
+
+/* ---------- 方案切换 ---------- */
+function setMotion(m){
+  document.body.dataset.motion = m;
+  document.querySelectorAll('.switcher button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  paintReadout();
+}
+function paintReadout(){
+  const m = document.body.dataset.motion;
+  const name = {none:'现状 · 只有 hover 色变', a:'方案 A · 线的语言', b:'方案 B · 浮起一层'}[m];
+  document.getElementById('readout').innerHTML =
+    `当前：<b>${name}</b> &nbsp;·&nbsp; 基准 <b>${ms('--d-b')}ms</b> / 慢档 <b>${ms('--d-s')}ms</b>` +
+    ` &nbsp;·&nbsp; 曲线 <b>${val('--ease')}</b> &nbsp;·&nbsp; 位移 <b>${val('--shift')}</b> &nbsp;·&nbsp; 递进 <b>${ms('--stag')}ms</b>`;
+}
+
+/* ---------- 通用：FLIP 让位 ---------- */
+function flip(container, mutate){
+  const before = new Map([...container.children].map(el => [el, el.getBoundingClientRect().top]));
+  mutate();
+  const dur = ms('--d-s'); if(!dur) return;
+  const ease = val('--ease');
+  [...container.children].forEach(el => {
+    const y0 = before.get(el); if(y0 == null) return;
+    const dy = y0 - el.getBoundingClientRect().top;
+    if(!dy) return;
+    el.animate([{transform:`translateY(${dy}px)`},{transform:'none'}], {duration:dur, easing:ease});
+  });
+}
+
+/* ---------- 1 导航 ---------- */
+function pickNav(btn){
+  btn.parentElement.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+/* ---------- 2 Tab ---------- */
+function pickTab(i, btn){
+  btn.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  const panels = [...document.querySelectorAll('#panels .panel')];
+  const cur = panels.find(p => p.classList.contains('on'));
+  const next = panels[i];
+  if(cur === next) return;
+  const out = ms('--d-f');
+  const swap = () => {
+    panels.forEach(p => p.classList.remove('on','out'));
+    next.classList.add('on');
+  };
+  if(!out){ swap(); return; }
+  cur.classList.remove('on'); cur.classList.add('out');
+  setTimeout(swap, out);
+}
+
+/* ---------- 4 星标 ---------- */
+function toggleStar(btn){
+  btn.classList.toggle('on');
+  btn.classList.remove('pop');
+  void btn.offsetWidth;                 // 重排以重启动画
+  if(btn.classList.contains('on')) btn.classList.add('pop');
+}
+
+/* ---------- 5 待办 ---------- */
+const seed = [
+  {text:'整理工作台动效方案', done:true},
+  {text:'晚上看一集分镜课回放', done:false},
+  {text:'给飞书项目回个消息', done:false}
+];
+let uid = 0;
+let todos = [];
+const listEl = () => document.getElementById('todoList');
+
+function rowHTML(t){
+  return `<div class="todo ${t.done?'done':''}" data-id="${t.id}">
+    <div class="check" onclick="toggleTodo(${t.id})"><span>✓</span></div>
+    <div class="todo-text">${t.text}</div>
+    <button class="todo-del" onclick="delTodo(${t.id})">✕</button>
+  </div>`;
+}
+function renderTodos(){ listEl().innerHTML = todos.map(rowHTML).join(''); }
+
+function toggleTodo(id){                 // 只切 class，不重建 DOM —— 动效才附得上
+  const t = todos.find(x => x.id === id); if(!t) return;
+  t.done = !t.done;
+  listEl().querySelector(`[data-id="${id}"]`).classList.toggle('done', t.done);
+}
+function addTodo(e){
+  if(e.key !== 'Enter') return;
+  const v = e.target.value.trim(); if(!v) return;
+  e.target.value = '';
+  const t = {text:v, done:false, id:++uid};
+  todos.push(t);
+  const box = listEl();
+  flip(box, () => box.insertAdjacentHTML('beforeend', rowHTML(t)));
+  box.lastElementChild.classList.add('enter');
+  showToast('已存入待办 · ' + todos.length + ' 项');
+}
+function delTodo(id){
+  const box = listEl();
+  const row = box.querySelector(`[data-id="${id}"]`); if(!row) return;
+  const out = ms('--d-f');
+  const finish = () => { todos = todos.filter(t => t.id !== id); flip(box, () => row.remove()); };
+  if(!out){ finish(); return; }
+  row.classList.add('leaving');
+  setTimeout(finish, out);
+}
+function resetTodos(){ todos = seed.map(t => ({...t, id:++uid})); renderTodos(); }
+
+/* ---------- 6 首屏进场 ---------- */
+function playHero(){
+  const lines = [...document.querySelectorAll('#hero .hero-line')];
+  const dur = ms('--d-b'); const ease = val('--ease');
+  const shift = parseFloat(val('--shift')) || 0;
+  if(!dur){ return; }
+  lines.forEach((el, i) => el.animate(
+    [{opacity:0, transform:`translateY(${shift}px)`}, {opacity:1, transform:'none'}],
+    {duration:dur, delay:i*40, easing:ease, fill:'both'}
+  ));
+}
+
+/* ---------- 7 抽屉 ---------- */
+const files = [
+  ['需求文档v4.docx','今天 14:32'], ['接口文档.md','今天 10:00'],
+  ['排期表.xlsx','昨天'], ['会议纪要-0612.md','前天'], ['技术方案.md','上周']
+];
+const FILEICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v5h6"/></svg>';
+document.getElementById('drawerFiles').innerHTML =
+  files.map(f => `<div class="file-row">${FILEICON}<span>${f[0]}</span><time>${f[1]}</time></div>`).join('');
+
+function openDrawer(){
+  const d = document.getElementById('drawer');
+  d.classList.add('open');
+  const dur = ms('--d-b'); if(!dur) return;
+  const ease = val('--ease');
+  const shift = parseFloat(val('--shift')) || 0;
+  const stag = ms('--stag');
+  const parts = [
+    d.querySelector('.drawer-head'), d.querySelector('.drawer-title'),
+    d.querySelector('.drawer-sub'), ...d.querySelectorAll('.file-row')
+  ];
+  parts.forEach((el, i) => el.animate(
+    [{opacity:0, transform:`translateY(${shift * .7}px)`}, {opacity:1, transform:'none'}],
+    {duration:dur, delay:40 + i*stag, easing:ease, fill:'both'}
+  ));
+}
+function closeDrawer(){ document.getElementById('drawer').classList.remove('open'); }
+
+/* ---------- 8 主题 / Toast ---------- */
+function toggleTheme(){
+  const veil = document.getElementById('veil');
+  const old = getComputedStyle(document.body).backgroundColor;
+  const dur = ms('--d-b'); const ease = val('--ease');
+  document.body.dataset.theme = document.body.dataset.theme === 'dark' ? 'light' : 'dark';
+  if(!dur){ paintReadout(); return; }
+  veil.style.transition = 'none';
+  veil.style.background = old;
+  veil.style.opacity = '1';
+  requestAnimationFrame(() => {
+    veil.style.transition = `opacity ${dur}ms ${ease}`;
+    veil.style.opacity = '0';
+  });
+  paintReadout();
+}
+let toastTimer = null;
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+/* ---------- init ---------- */
+resetTodos();
+paintReadout();
+</script>
+</body>
+</html>
