@@ -460,16 +460,11 @@ async function openUrl(target){
   try{ await api('/api/url/open',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({target})}); }
   catch(e){ alert('打开失败：'+e.message); }
 }
-// 卡片箭头：按类型打开对应入口（folder -> 资源管理器打开文件夹）
+// 卡片箭头：仅在文件夹卡片出现，用资源管理器打开该文件夹
 function openEntry(type, item){
-  if(type==='folder'){
-    const link = 'file:///' + (item.path||'').replace(/\\/g,'/');
-    openLink(link, item.name);
-  } else if(type==='app'){
-    launchApp(item.target);
-  } else if(type==='url'){
-    openUrl(item.target);
-  }
+  if(type!=='folder') return;
+  const link = 'file:///' + (item.path||'').replace(/\\/g,'/');
+  openLink(link, item.name);
 }
 
 // ===== 卡片构建（共用：常用 + 全部）=====
@@ -486,16 +481,18 @@ function buildCard(type, item){
   card.dataset.key = key;
   card.draggable = !selMode;
   const meta = cardMeta(type, item);
+  const openBtn = type==='folder' ? '<span class="card-open" data-act="open" title="打开文件夹">'+ICON.arrow+'</span>' : '';
   card.innerHTML =
     '<span class="star '+(fav?'on':'')+'" data-act="star">'+(fav?ICON.star:ICON.starO)+'</span>'+
     '<div class="c-name">'+esc(item.name)+'</div>'+
     (meta?'<div class="c-meta">'+esc(meta)+'</div>':'')+
     '<span class="card-edit" data-act="edit" title="编辑入口">'+ICON.pencil+'</span>'+
-    '<span class="card-open" data-act="open" title="打开">'+ICON.arrow+'</span>'+
+    openBtn+
     '<span class="card-del" data-act="del" title="删除入口">'+ICON.x+'</span>';
   card.querySelector('[data-act="star"]').onclick=(ev)=>{ ev.stopPropagation(); toggleFav(type,key); refreshAll(); };
   card.querySelector('[data-act="edit"]').onclick=(ev)=>{ ev.stopPropagation(); openEdit(type,item); };
-  card.querySelector('[data-act="open"]').onclick=(ev)=>{ ev.stopPropagation(); openEntry(type,item); };
+  const ob=card.querySelector('[data-act="open"]');
+  if(ob) ob.onclick=(ev)=>{ ev.stopPropagation(); openEntry(type,item); };
   card.querySelector('[data-act="del"]').onclick=(ev)=>{ ev.stopPropagation(); delOne(type,key,item.name); };
   card.onclick=(ev)=>{
     if(selMode){ ev.stopPropagation(); toggleSelect(type,key); return; }
