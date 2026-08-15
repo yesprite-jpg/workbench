@@ -53,6 +53,14 @@ def handle_add(ctx):
     ctx.ok({"ok": True})
 
 
+def handle_delete(ctx):
+    body = ctx.body if isinstance(ctx.body, dict) else {}
+    ok, err = core.delete_entry("folder", body.get("path", ""))
+    if not ok:
+        return ctx.err(400, err)
+    ctx.ok({"ok": True})
+
+
 def handle_drawer(ctx):
     p = (ctx.query.get("path", [""])[0] or "").strip()
     if not p:
@@ -121,6 +129,7 @@ def routes():
     return {
         "/api/folder/list": handle_list,
         "/api/folder/add": handle_add,
+        "/api/folder/delete": handle_delete,
         "/api/folder/drawer": handle_drawer,
         "/api/open": handle_open,
         "/api/allow": handle_allow,

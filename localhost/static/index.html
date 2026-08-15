@@ -89,6 +89,10 @@
   .card .c-meta{font-size:13px;color:var(--muted);margin-top:6px}
   .star{position:absolute;top:14px;right:14px;width:14px;height:14px;color:var(--muted-light);cursor:pointer}
   .star.on{color:var(--primary)}
+  .card-del{position:absolute;right:14px;bottom:14px;width:14px;height:14px;color:var(--muted-light);cursor:pointer;opacity:0;transition:opacity .12s,color .12s}
+  .card:hover .card-del{opacity:1}
+  .card-del:hover{color:#ff6b6b}
+  .card.sm .card-del{bottom:12px}
   .card.sm{padding:16px 20px}
   .card.sm .c-name{font-size:15px}
   .card.sm .c-meta{font-size:12px}
@@ -388,8 +392,11 @@ function renderCards(container, list, type, map, addLabel){
     card.innerHTML =
       '<span class="star '+(fav?'on':'')+'" data-star>'+(fav?ICON.star:ICON.starO)+'</span>'+
       '<div class="c-name">'+esc(m.name)+'</div>'+
-      (m.meta?'<div class="c-meta">'+esc(m.meta)+'</div>':'');
+      (m.meta?'<div class="c-meta">'+esc(m.meta)+'</div>':'')+
+      '<span class="card-del" data-del title="删除入口">'+ICON.x+'</span>';
     card.querySelector('[data-star]').onclick=(ev)=>{ ev.stopPropagation(); toggleFav(type, type==='folder'?item.path:item.target); renderFolder(); renderLaunch(); };
+    const delKey = type==='folder'?item.path:item.target;
+    card.querySelector('[data-del]').onclick=(ev)=>{ ev.stopPropagation(); delEntry(type, delKey, m.name||item.name); };
     card.onclick=()=>{
       if(type==='folder'){ openDrawer(item.path); }
       else if(type==='app'){ launchApp(item.target); }
@@ -447,6 +454,18 @@ document.getElementById('add-cancel').onclick=closeAddModal;
 document.getElementById('add-ok').onclick=submitAdd;
 document.getElementById('add-modal').addEventListener('click',ev=>{ if(ev.target.id==='add-modal') closeAddModal(); });
 document.addEventListener('keydown',ev=>{ if(ev.key==='Escape') closeAddModal(); });
+
+// ===== 删除入口（真实写入 entries.json）=====
+async function delEntry(type, key, name){
+  if(!confirm('确定删除入口「'+(name||'')+'」？该操作会写入 entries.json')) return;
+  try{
+    await api('/api/'+type+'/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(type==='folder'?{path:key}:{target:key})});
+    if(type==='folder'){ FOLDER=FOLDER.filter(e=>e.path!==key); renderFolder(); }
+    else if(type==='app'){ APP=APP.filter(e=>e.target!==key); renderLaunch(); }
+    else { URL=URL.filter(e=>e.target!==key); renderLaunch(); }
+    FAV=FAV.filter(f=>!(f.type===type && f.key===key)); saveFav();
+  }catch(e){ alert('删除失败：'+e.message); }
+}
 
 // ===== 启动 Tab =====
 function renderLaunch(){

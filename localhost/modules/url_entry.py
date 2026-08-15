@@ -30,6 +30,14 @@ def handle_add(ctx):
     ctx.ok({"ok": True})
 
 
+def handle_delete(ctx):
+    body = ctx.body if isinstance(ctx.body, dict) else {}
+    ok, err = core.delete_entry("url", body.get("target", ""))
+    if not ok:
+        return ctx.err(400, err)
+    ctx.ok({"ok": True})
+
+
 def handle_open(ctx):
     raw = (ctx.body or {}).get("target", "") if isinstance(ctx.body, dict) else ""
     if not raw:
@@ -50,5 +58,6 @@ def routes():
     return {
         "/api/url/list": handle_list,
         "/api/url/add": handle_add,
+        "/api/url/delete": handle_delete,
         "/api/url/open": handle_open,
     }

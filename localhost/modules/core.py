@@ -129,6 +129,30 @@ def add_entry(kind, data):
     return (True, None)
 
 
+def delete_entry(kind, key):
+    """从 entries.json 删除一个入口（按 path/target 归一匹配）。返回 (ok, error)。"""
+    if kind not in ("folder", "app", "url"):
+        return (False, "未知类型")
+    if not isinstance(key, str) or not key.strip():
+        return (False, "key 必填")
+    cfg = load_cfg()
+    entries = cfg.get("entries", [])
+    nk = os.path.normpath(key.strip().replace("/", "\\"))
+    if kind == "folder":
+        kept = [e for e in entries if not (
+            e.get("type") in (None, "path") and os.path.normpath(e.get("path", "").replace("/", "\\")) == nk
+        )]
+    else:
+        kept = [e for e in entries if not (
+            e.get("type") == kind and os.path.normpath(e.get("target", "").replace("/", "\\")) == nk
+        )]
+    if len(kept) == len(entries):
+        return (False, "未找到该入口（可能已被删除）")
+    cfg["entries"] = kept
+    save_cfg(cfg)
+    return (True, None)
+
+
 def scan_entry(entry, vault_root, vault_id):
     """扫一个入口的直接子项，返回 (children, abspath)。"""
     raw = entry.get("path", "")
