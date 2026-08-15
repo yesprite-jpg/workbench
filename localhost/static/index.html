@@ -128,6 +128,11 @@
   }
   .manage-btn:hover{border-color:var(--text);color:var(--text)}
   .manage-btn.active{border-color:var(--primary);color:var(--primary)}
+  .collapse{
+    margin:16px 0 2px;font-size:13px;color:var(--muted);cursor:pointer;
+    background:none;border:0;padding:0;font-family:inherit;user-select:none;transition:color .12s;
+  }
+  .collapse:hover{color:var(--primary)}
 
   /* ===== 分组折叠 ===== */
   .group{margin-top:6px;padding-top:16px;border-top:1px solid var(--hairline)}
@@ -257,6 +262,7 @@
         <button class="add-btn icon-only" id="folder-add" title="添加入口" aria-label="添加入口"></button>
         <button class="manage-btn" id="folder-manage">管理</button>
       </div>
+      <div class="collapse" id="folder-collapse">全部入口 →</div>
       <div id="folder-groups"></div>
     </section>
 
@@ -270,6 +276,7 @@
         <button class="add-btn icon-only" id="app-add" title="添加软件" aria-label="添加软件"></button>
         <button class="manage-btn" id="app-manage">管理</button>
       </div>
+      <div class="collapse" id="app-collapse">全部软件 →</div>
       <div id="app-groups"></div>
       <hr class="divider">
       <div class="block-title">常用网址</div>
@@ -280,6 +287,7 @@
         <button class="add-btn icon-only" id="url-add" title="添加网址" aria-label="添加网址"></button>
         <button class="manage-btn" id="url-manage">管理</button>
       </div>
+      <div class="collapse" id="url-collapse">全部网址 →</div>
       <div id="url-groups"></div>
     </section>
 
@@ -751,6 +759,17 @@ document.getElementById('folder-add').onclick=()=>openAdd('folder');
 document.getElementById('app-add').onclick=()=>openAdd('app');
 document.getElementById('url-add').onclick=()=>openAdd('url');
 ['folder-manage','app-manage','url-manage'].forEach(id=>{ const b=document.getElementById(id); if(b) b.onclick=toggleSelMode; });
+
+// ===== 整段折叠（全部入口 / 全部软件 / 全部网址，工具栏常驻不随收起）=====
+['folder','app','url'].forEach(t=>{
+  const btn=document.getElementById(t+'-collapse');
+  const sec=document.getElementById(t+'-groups');
+  if(!btn||!sec) return;
+  btn.onclick=()=>{
+    const nowHidden=sec.classList.toggle('hidden');
+    btn.textContent=(nowHidden?'':'收起')+(t==='folder'?'全部入口':(t==='app'?'全部软件':'全部网址'))+' →';
+  };
+});
 
 function bindSearch(inputId, type){
   document.getElementById(inputId).addEventListener('input', ev=>{ searchTerm[type]=ev.target.value; rerenderType(type); });
