@@ -62,7 +62,7 @@ def make_link(abspath, vault_root, vault_id):
                 urllib.parse.quote(vault_id, safe=""),
                 urllib.parse.quote(rel, safe=""),
             )
-    return os.path.abspath(abspath).replace("\\", "/").replace(" ", "%20") and "file:///" + abspath.replace("\\", "/")
+    return "file:///" + os.path.abspath(abspath).replace("\\", "/").replace(" ", "%20")
 
 
 def load_cfg():
@@ -282,6 +282,7 @@ def scan_entry(entry, vault_root, vault_id):
         is_dir = os.path.isdir(p)
         children.append({
             "name": n,
+            "path": p,
             "is_dir": is_dir,
             "mtime": datetime.datetime.fromtimestamp(st.st_mtime).strftime("%Y-%m-%d %H:%M"),
             "link": make_link(p, vault_root, vault_id),
