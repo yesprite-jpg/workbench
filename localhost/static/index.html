@@ -105,6 +105,18 @@
   .card.sm .c-name{font-size:15px}
   .card.sm .c-meta{font-size:12px}
   .card.selected{border-color:var(--primary)}
+  /* 卡片加载态：点击命令下发后即时反馈 + 防重复点击 */
+  .card.loading{pointer-events:none;opacity:.5}
+  .card.loading .c-name,.card.loading .c-meta{opacity:.6}
+  .card-spinner{
+    position:absolute;top:50%;left:50%;width:20px;height:20px;margin:-10px 0 0 -10px;
+    border:2px solid var(--hairline);border-top-color:var(--primary);border-radius:50%;
+    display:none;
+  }
+  .card.loading .card-spinner{display:block;animation:spin .7s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .card-loading-text{position:absolute;left:20px;bottom:16px;font-size:11px;color:var(--primary);display:none}
+  .card.loading .card-loading-text{display:block}
 
   /* ===== v8 工具栏（搜索 + ＋ + 管理，三 Tab 对称常驻）===== */
   .entry-toolbar{display:flex;align-items:center;gap:12px;margin:8px 0 4px}
@@ -475,6 +487,21 @@ function openEntry(type, item){
   openLink(link, item.name);
 }
 
+// ===== 卡片加载态封装 =====
+// 目的：点击命令下发后立刻给出可见反馈（转圈+置灰+"执行中"），并阻止重复点击。
+// 后端用 subprocess.Popen 火速返回，真实窗口由系统异步弹出，前端观测不到，
+// 故保留一段最短可见期覆盖"命令已发送"的感知窗口，并封顶 3s 防服务端异常卡死。
+async function withCardLoading(card, action){
+  if(!card || card.classList.contains('loading')) return;   // 已在加载 → 直接忽略（防抖）
+  card.classList.add('loading');
+  const done = (async()=>{ try{ await action(); }catch(e){ /* 失败提示由 action 内 alert */ } })();
+  await Promise.race([
+    done.then(()=>new Promise(r=>setTimeout(r,800))),        // 命令完成后再至少展示 800ms
+    new Promise(r=>setTimeout(r,3000))                       // 总时长封顶 3s
+  ]);
+  card.classList.remove('loading');
+}
+
 // ===== 卡片构建（共用：常用 + 全部）=====
 function cardMeta(type, item){
   if(type==='folder') return item.count+' 项';
@@ -496,17 +523,19 @@ function buildCard(type, item){
     (meta?'<div class="c-meta">'+esc(meta)+'</div>':'')+
     '<span class="card-edit" data-act="edit" title="编辑入口">'+ICON.pencil+'</span>'+
     openBtn+
-    '<span class="card-del" data-act="del" title="删除入口">'+ICON.x+'</span>';
+    '<span class="card-del" data-act="del" title="删除入口">'+ICON.x+'</span>'+
+    '<span class="card-spinner"></span>'+
+    '<span class="card-loading-text">执行中…</span>';
   card.querySelector('[data-act="star"]').onclick=(ev)=>{ ev.stopPropagation(); toggleFav(type,key); refreshAll(); };
   card.querySelector('[data-act="edit"]').onclick=(ev)=>{ ev.stopPropagation(); openEdit(type,item); };
   const ob=card.querySelector('[data-act="open"]');
-  if(ob) ob.onclick=(ev)=>{ ev.stopPropagation(); openEntry(type,item); };
+  if(ob) ob.onclick=(ev)=>{ ev.stopPropagation(); withCardLoading(card, ()=>openEntry(type,item)); };
   card.querySelector('[data-act="del"]').onclick=(ev)=>{ ev.stopPropagation(); delOne(type,key,item.name); };
   card.onclick=(ev)=>{
     if(selMode){ ev.stopPropagation(); toggleSelect(type,key); return; }
-    if(type==='folder'){ openDrawer(item.path); }
-    else if(type==='app'){ launchApp(item.target); }
-    else if(type==='url'){ openUrl(item.target); }
+    if(type==='folder'){ openDrawer(item.path); }   // 抽屉导航有滑入反馈，不加 loading
+    else if(type==='app'){ withCardLoading(card, ()=>launchApp(item.target)); }
+    else if(type==='url'){ withCardLoading(card, ()=>openUrl(item.target)); }
   };
   card.addEventListener('dragstart',ev=>{ curDragType=type; ev.dataTransfer.setData('text/plain', selId(type,key)); });
   card.addEventListener('dragend',()=>{ curDragType=null; });
