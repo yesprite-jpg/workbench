@@ -14,7 +14,7 @@
   - 设计原型：`F:\workbench\ui\优化阶段\`（已批准开发基线 + 优化 demo）
   - 设计系统权威：`F:\workbench\DESIGN.zh.md`（项目根）；`F:\workbench\docs\` 下有 MOTION.zh.md / PRD-v1.md
 - **当前阶段**：UI 优化阶段 —— 暗色极简定稿 v1，以 `mira2_v2.html` 为批准开发基线
-- **最后更新**：2026-08-16 14:40
+- **最后更新**：2026-08-16 14:35
 
 ---
 
@@ -58,6 +58,20 @@
 
 ---
 
+## 📋 待 PM 落回真实前端的新功能（feat 示范 · 优化阶段2 demo）
+
+> **职责边界**：本阶段 v2–v6 仅出示范 HTML（`ui/优化阶段2/`），**不碰 `localhost/`、不进仓库**。下方 3 项是从 demo 沉淀出的**新功能（feat）**，需 PM 后续落回真实前端 `localhost/static/index.html` + 后端 `localhost/modules/`。验收基准：`DESIGN.zh.md` + `mira2_v2_UI交付文档.md`。
+
+| # | 新功能 | 示范来源 | 落回真实前端要点 | 验收标准 |
+|---|---|---|---|---|
+| **F1** | 拖拽卡片改分组（卡片级插入线放置反馈） | v3 `demo-v3.html`（T25） | 真实前端 v8 已有整组 `.drop-target` 蓝虚线框；改为卡片级 2px 主蓝实线插入线 `.card.drop-before::before`/`.drop-after::after`，按 `offsetY` 判 before/after；保留 `onDropGroup(type,id,group)` 同步 group 字段；补 `curDragId` 屏蔽拖到自身 | 拖 app/url 卡到目标组名处显示主蓝实线、松手即改 group 重渲染；无蓝虚线框；同类型可拖、跨类型不可 |
+| **F2** | 启动项详情抽屉（路径 / 注释 / 添加日期） | v5 `demo-v5.html`（T27） | 复用现有 `.drawer` 结构，新增 `drawerMode`（'folder'\|'launch'）/`drawerItem`；后端 `entries.json` 的 app/url 条目补 `note`+`added` 字段（core.add_entry/update_entry 加可写字段、扫描不丢）；抽屉标题=入口名、副标题=类型·分组、主体三行（路径/注释/添加日期）、底部「启动/打开网址」按钮 | 点启动项「详情」滑出抽屉显示三项信息，按钮可启动；不误弹文件夹抽屉 |
+| **F3** | 启动项「详情」图标按钮（主点击仍一步启动） | v6 `demo-v6.html`（T28） | 仅 app/url 卡 hover 显示 `card-info`（info line SVG，右下 `right:38px`）；绑定 `openLaunchDrawer`（来自 F2）；主点击保持 `withCardLoading` 一步 `launchApp`/`openUrl`（兼容 T19 防抖）；文件夹卡行为不变 | hover 出 info 图标、点它出详情抽屉；主点击直接启动带转圈防抖；两种入口都能启动 |
+
+关联分片：T25 / T27 / T28。本小节是给 PM 的**实现待办**，UI agent 不落地。
+
+---
+
 ## Task 索引
 
 | ID | 名称 | commit | 结果 | 分片 |
@@ -87,10 +101,10 @@
 | T22 | 新建优化阶段2 前端快照 demo + UI agent 迭代指引 | 无（UI 交付物不进仓库） | ✅ 完成 | [T22-新建优化阶段2快照demo与UIagent指引](status/T22-新建优化阶段2快照demo与UIagent指引.md) |
 | T23 | 修复 demo 打开近乎空白（mock /api/manifest 返回结构错误） | 无（UI 交付物不进仓库） | ✅ 已修 | [T23-demo渲染空白manifest返回结构错误](status/T23-demo渲染空白manifest返回结构错误.md) |
 | T24 | 优化阶段2 demo 视觉走查（v2） | 无（原型迭代） | ✅ 完成 | [T24-优化阶段2demo视觉走查v2](status/T24-优化阶段2demo视觉走查v2.md) |
-| T25 | 优化阶段2 demo 拖拽修复 + 方案A 插入线（v3） | 无（原型迭代） | ✅ 完成 | [T25-优化阶段2demo拖拽修复与插入线v3](status/T25-优化阶段2demo拖拽修复与插入线v3.md) |
+| T25 | 优化阶段2 demo 拖拽修复 + 方案A 插入线（v3，含新功能 F1） | 无（原型迭代） | ✅ 完成（feat·待 PM 实现） | [T25-优化阶段2demo拖拽修复与插入线v3](status/T25-优化阶段2demo拖拽修复与插入线v3.md) |
 | T26 | 优化阶段2 demo 启动 Tab 合并（v4） | 无（原型迭代） | ✅ 完成 | [T26-优化阶段2demo启动Tab合并v4](status/T26-优化阶段2demo启动Tab合并v4.md) |
-| T27 | 优化阶段2 demo 启动 Tab 单搜索栏 + 启动项详情抽屉（v5） | 无（原型迭代） | ✅ 完成 | [T27-优化阶段2demo启动Tab单搜索栏与详情抽屉v5](status/T27-优化阶段2demo启动Tab单搜索栏与详情抽屉v5.md) |
-| T28 | 优化阶段2 demo 启动项主点击直接打开 + 详情按钮（v6） | 无（原型迭代） | ✅ 完成 | [T28-优化阶段2demo启动项主点击直接打开与详情按钮v6](status/T28-优化阶段2demo启动项主点击直接打开与详情按钮v6.md) |
+| T27 | 优化阶段2 demo 启动 Tab 单搜索栏 + 启动项详情抽屉（v5，含新功能 F2） | 无（原型迭代） | ✅ 完成（feat·待 PM 实现） | [T27-优化阶段2demo启动Tab单搜索栏与详情抽屉v5](status/T27-优化阶段2demo启动Tab单搜索栏与详情抽屉v5.md) |
+| T28 | 优化阶段2 demo 启动项主点击直接打开 + 详情按钮（v6，含新功能 F3） | 无（原型迭代） | ✅ 完成（feat·待 PM 实现） | [T28-优化阶段2demo启动项主点击直接打开与详情按钮v6](status/T28-优化阶段2demo启动项主点击直接打开与详情按钮v6.md) |
 
 ---
 

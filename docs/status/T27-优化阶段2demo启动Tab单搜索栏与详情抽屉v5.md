@@ -37,3 +37,12 @@
 ## 局限
 - 启动项详情抽屉目前为纯前端 mock；真实后端 `entries.json` 需同步补 `note`/`added` 字段才能落回真实项目。
 - 启动 Tab 卡片单击改为两步操作（先出抽屉、再点启动），若 PM 希望保留一步启动，可在卡片上增加独立"详情"图标按钮，主点击保持直接启动。
+
+## 待 PM 落回真实前端要点（F2 · 新功能）
+- **落回位置**：`localhost/static/index.html`（抽屉 UI + 状态）+ `localhost/modules/core.py`（app/url 条目补 `note`/`added`）。
+- **步骤**：
+  1. 后端：`core.add_entry`/`update_entry` 对 app/url 类型接受并持久化 `note`、`added` 字段；`scan_entry`/加载时若缺省给空串/当天日期，避免 undefined。
+  2. 前端：复用现有 `.drawer` 结构，新增 `drawerMode`（`'folder'`|`'launch'`）+ `drawerItem`；新增 `openLaunchDrawer(type,item)` 渲染路径（`.hero-path`）/注释（`note`）/添加日期（`added`），底部「启动/打开网址」按钮。
+  3. 返回按钮在 launch 模式直接 `closeDrawer()`；`closeDrawer` 清空 launch 状态，避免跨 Tab 混淆。
+- **验收**：点 app/url 卡「详情」滑出抽屉显示路径+注释+添加日期，按钮可启动；文件夹卡仍是进子目录行为，二者不串。
+- **注意**：F2 与 F3 联动——详情抽屉由 F3 的「详情」按钮触发；若 PM 选择"主点击直接出抽屉"，则 F3 的「详情」按钮可省，但当前示范采用 F3（主点击一步启动 + 独立详情按钮）。
