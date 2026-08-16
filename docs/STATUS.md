@@ -32,6 +32,7 @@
 | 优化阶段2 UI agent 打磨（v2/v3/v4/v5/v6/v7/v7c 示范 demo：视觉走查/拖拽插入线/启动Tab合并/单搜索栏+详情抽屉/主点击直开+详情按钮/卡片排版按DESIGN重做/卡片按钮收到底部操作栏/整体UI打磨 qiaomu-v1/qiaomu-v2/qiaomu-v3 按其他agent规范重排/qiaomu-v4 去分隔线与药丸/qiaomu-v5 hero去装饰+卡片行距star箭头微调/qiaomu-v6 folder去线+launch大标题与工具栏同行/qiaomu-v7 folder常用入口与全部入口间去 divider/qiaomu-v8 分组线去除用分组标题+留白做分隔） | ✅ 完成（T24–T39，含 F1/F2/F3 待 PM 落回） | 基于 T22 真实前端快照 demo 迭代，仅出示范 HTML（`ui/优化阶段2/`），不碰 localhost/、不进仓库；§8 抽屉机制仍搁置；台账按用户要求改过的都写 |
 | 优化阶段2 qiaomu-v8 PM 交付与验收清单 | ✅ 完成（T40） | 新建 `docs/优化阶段2-qiaomu-v8-交付与验收清单.md`：给 PM 的还原提示词 + 精确规格 + 功能向改动(F1/F2/F3+INT) + 与 DESIGN 已确认偏离表 + 五维验收清单；demo 不进仓库、本文档进仓库 |
 | qiaomu-v8 还原进真实前端 | ✅ 完成（T41） | 以 v8 demo 为蓝本整体覆盖 `localhost/static/index.html` 后精准替换数据层：mock→fetch、收藏真持久化、导航图标兼容、F2 后端 note/added（隔离单测 ALL PASS）、弹窗备注字段、hash 路由、移除自动抽屉；视觉 token 代码级逐条对齐验收清单 §3/§5，5 处已确认偏离全保留；node --check + serve.py curl 验证通过，浏览器肉眼复核待用户做 |
+| 文件夹点击"失灵"排查 + serve.py 禁缓存 | ✅ 完成（T42） | 用户反馈点文件夹打不开；比对 HEAD 原版前端确认点击逻辑无回归，puppeteer 真实 Chrome 点击验证抽屉正常打开（媒体库 23 文件，无 JS 报错）；根因是 serve.py 无缓存头导致浏览器缓存旧版 index.html；已给 `Handler._send` 加 `Cache-Control: no-store` 等头并重启生效 |
 | 抽屉机制定稿 | ❓ 待拍板 | demo 实际为挤开式（`.main.shifted{padding-right:476px}`），规范写覆盖式，二者冲突；本期按现状还原 |
 
 **下一步**：① 启动 Tab 添加按钮已补（v8），文件夹/启动双 Tab 功能已对齐；② 拍板抽屉机制（挤开式 vs 覆盖式）；③ 用户许可后进入真实代码开发，以 `DESIGN.zh.md` + `mira2_v2_UI交付文档.md` 为验收基准。
