@@ -20,7 +20,7 @@ def handle_list(ctx):
     cfg = core.load_cfg()
     items = [e for e in cfg.get("entries", []) if e.get("type") == "url"]
     ctx.ok({"entries": [
-        {"name": e.get("name", ""), "target": e.get("target", ""), "group": e.get("group", "")}
+        {"name": e.get("name", ""), "target": e.get("target", ""), "group": e.get("group", ""), "note": e.get("note", ""), "added": e.get("added", "")}
         for e in items
     ]})
 

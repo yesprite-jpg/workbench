@@ -1,0 +1,28 @@
+# T41 — feat: 优化阶段2 qiaomu-v8 还原进真实前端
+
+- **类型**：feat（真实前端 + 后端；demo `ui/优化阶段2/` 不进仓库）
+- **commit**：见下
+- **涉及文件**：
+  - `localhost/static/index.html`（整体覆盖 + 数据层替换 + 收藏/图标/弹窗/hash 路由/抽屉错误提示）
+  - `localhost/modules/core.py`（add/update_entry 持久化 app/url 的 note+added；update 不传 note 保留旧值；added 由 add 自动生成当天日期）
+  - `localhost/modules/app_launch.py`（handle_list 返回 note+added）
+  - `localhost/modules/url_entry.py`（handle_list 返回 note+added）
+  - `changelog/2026-08-16.md`、`docs/STATUS.md`（进度表 + 头部时间）
+- **要点**：
+  - 方法：以 v8 demo（`ui/优化阶段2/workbench-整体优化-qiaomu-v8.html`）为蓝本整体覆盖 `localhost/static/index.html`，再精准替换数据层（非逐行 diff，因差异面过大）。
+  - 数据层：mock(`DB`/`DRAWER_TREE`/mock `api()`)→真实 `fetch` `api()`，对齐 serve.py 全部路由；移除仅 mock 使用的死代码。
+  - 收藏：`saveFav` 由 no-op 改真写 localStorage(`wb_fav_v1`)，`loadFav` 不再注入错误形状种子。
+  - 导航图标：`ICON_NAME` 增加 `rocket`/`check-square` 键，兼容真实 `/api/manifest` 返回的图标名（原 demo 仅映射 folder/launch/todo）。
+  - F2 后端：`core.add_entry/update_entry` 持久化 `note`+`added`；`app_launch`/`url_entry` `handle_list` 返回 `note`+`added`；前端编辑/添加弹窗增加「备注」字段（仅 app/url，folder 隐藏）。
+  - 交互补齐：hash 路由 `/#launch`；移除 demo「加载即自动打开首个文件夹抽屉」演示行为；抽屉 `drawerRender` 失败由静默 `console.warn` 改为显式红色错误提示（修复用户反馈"点击文件夹无反应"）；删除无人使用的 `.eyebrow` 死 CSS。
+  - 视觉 token 代码级逐条对齐验收清单 §3/§5：288px 网格 / 48·56 padding / 2px 圆角（仅抽屉返回胶囊 20px）/ 无 box-shadow·gradient·rgba（除模态蒙版）/ star·arrow 18·22px / c-name 16·500 / c-meta 13·1.5 / 分组去 hairline(标题 600) / hero 52 去 eyebrow / 导航选中 1px 竖线 / 图标 line 1.5 currentColor / 挤开式 shifted 476px。5 处已确认偏离全保留。
+- **验证**：
+  - `node --check` 抽取内联 JS 通过。
+  - 后端 note/added 隔离单测（临时 entries.json 副本，不碰真实数据）ALL PASS，含关键回归点：update 不传 note 时不清空旧值。
+  - serve.py 起服务 curl 验证 `/api/manifest`·`/api/app|url|folder/list` 正常、首页 200。
+  - 路由接线核对：T11–T21 全部后端路由存在且为动态拼接 `/api/'+type+'/...`，无丢失。
+  - 后端 handler 端到端回归（安全版：`core.ENTRIES_PATH` 指向真实数据副本，真实文件零触碰）：ADD/UPDATE/RENAME-GROUP/DELETE/F2 note+added 落库等 7 项全 PASS；存量旧条目无 note/added 时 `handle_list` 用 `.get` 兜底，F2 抽屉优雅显示空。
+  - 回归中曾误写真实 `entries.json` 致污染，已 `taskkill` 后台服务→从备份还原（sha 一致、0 残留），此后回归一律用副本。
+  - 浏览器肉眼复核待用户本机 `python serve.py` 确认（沙箱 headless 截图模型无法读图）。
+- **未动（待拍板）**：① 抽屉机制挤开 vs 覆盖；② 窄屏断点；③ 启动 Tab 是否补虚线添加卡。
+- **排除项**：`localhost/entries.json`、`localhost/todo.json`（用户真实数据）、`ui/优化阶段2/`（demo）、`.handoff/` 均不进本次提交。

@@ -14,7 +14,7 @@
   - 设计原型：`F:\workbench\ui\优化阶段\`（已批准开发基线 + 优化 demo）
   - 设计系统权威：`F:\workbench\DESIGN.zh.md`（项目根）；`F:\workbench\docs\` 下有 MOTION.zh.md / PRD-v1.md
 - **当前阶段**：UI 优化阶段 —— 暗色极简定稿 v1，以 `mira2_v2.html` 为批准开发基线
-- **最后更新**：2026-08-16 23:10
+- **最后更新**：2026-08-17 00:10
 
 ---
 
@@ -31,7 +31,8 @@
 | v8 UI 还原与验收清单 | ✅ 完成 | 新建 `workbench-入口管理优化-v8_UI还原与验收清单.md`：v8 相对 mira2_v2 的 delta 指引 + 可勾选验收清单（视觉/布局/功能/交互四维）；含给 PM 引导话术、抽屉机制冲突待拍板项 |
 | 优化阶段2 UI agent 打磨（v2/v3/v4/v5/v6/v7/v7c 示范 demo：视觉走查/拖拽插入线/启动Tab合并/单搜索栏+详情抽屉/主点击直开+详情按钮/卡片排版按DESIGN重做/卡片按钮收到底部操作栏/整体UI打磨 qiaomu-v1/qiaomu-v2/qiaomu-v3 按其他agent规范重排/qiaomu-v4 去分隔线与药丸/qiaomu-v5 hero去装饰+卡片行距star箭头微调/qiaomu-v6 folder去线+launch大标题与工具栏同行/qiaomu-v7 folder常用入口与全部入口间去 divider/qiaomu-v8 分组线去除用分组标题+留白做分隔） | ✅ 完成（T24–T39，含 F1/F2/F3 待 PM 落回） | 基于 T22 真实前端快照 demo 迭代，仅出示范 HTML（`ui/优化阶段2/`），不碰 localhost/、不进仓库；§8 抽屉机制仍搁置；台账按用户要求改过的都写 |
 | 优化阶段2 qiaomu-v8 PM 交付与验收清单 | ✅ 完成（T40） | 新建 `docs/优化阶段2-qiaomu-v8-交付与验收清单.md`：给 PM 的还原提示词 + 精确规格 + 功能向改动(F1/F2/F3+INT) + 与 DESIGN 已确认偏离表 + 五维验收清单；demo 不进仓库、本文档进仓库 |
-| 抽屉机制定稿 | ❓ 待拍板 | demo 实际为挤开式，规范写覆盖式，二者冲突 |
+| qiaomu-v8 还原进真实前端 | ✅ 完成（T41） | 以 v8 demo 为蓝本整体覆盖 `localhost/static/index.html` 后精准替换数据层：mock→fetch、收藏真持久化、导航图标兼容、F2 后端 note/added（隔离单测 ALL PASS）、弹窗备注字段、hash 路由、移除自动抽屉；视觉 token 代码级逐条对齐验收清单 §3/§5，5 处已确认偏离全保留；node --check + serve.py curl 验证通过，浏览器肉眼复核待用户做 |
+| 抽屉机制定稿 | ❓ 待拍板 | demo 实际为挤开式（`.main.shifted{padding-right:476px}`），规范写覆盖式，二者冲突；本期按现状还原 |
 
 **下一步**：① 启动 Tab 添加按钮已补（v8），文件夹/启动双 Tab 功能已对齐；② 拍板抽屉机制（挤开式 vs 覆盖式）；③ 用户许可后进入真实代码开发，以 `DESIGN.zh.md` + `mira2_v2_UI交付文档.md` 为验收基准。
 **常用命令**：`cd /f/workbench && python -m http.server 797x`（本地预览原型，注意沙箱 FS 坑见 D05）。

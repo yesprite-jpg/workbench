@@ -132,7 +132,11 @@ def add_entry(kind, data):
         for e in entries:
             if e.get("type") == kind and e.get("target") and os.path.normpath(e["target"]) == os.path.normpath(raw):
                 return (False, "该%s已在入口中" % ("软件" if kind == "app" else "网址"))
-        entries.append({"name": name, "target": raw, "group": (data.get("group") or "").strip(), "type": kind})
+        # added：新增时间由后端自动生成（前端不需填），已传则尊重传入值
+        added = (data.get("added") or "").strip() or datetime.date.today().strftime("%Y-%m-%d")
+        entries.append({"name": name, "target": raw, "group": (data.get("group") or "").strip(),
+                        "note": (data.get("note") or "").strip(), "added": added,
+                        "type": kind})
     save_cfg(cfg)
     return (True, None)
 
@@ -219,7 +223,11 @@ def update_entry(kind, old_key, data):
                 continue
             if e.get("type") == kind and e.get("target") and os.path.normpath(e["target"]) == os.path.normpath(raw):
                 return (False, "该%s已在入口中" % ("软件" if kind == "app" else "网址"))
-        entries[idx] = {"name": name, "target": raw, "group": (data.get("group") or "").strip(), "type": kind}
+        old = entries[idx]
+        entries[idx] = {"name": name, "target": raw, "group": (data.get("group") or "").strip(),
+                       "note": (data["note"] if "note" in data else old.get("note", "")).strip(),
+                       "added": (data["added"] if "added" in data else old.get("added", "")).strip(),
+                       "type": kind}
     save_cfg(cfg)
     return (True, None)
 
