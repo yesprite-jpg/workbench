@@ -14,7 +14,7 @@
   - 设计原型：`F:\workbench\ui\优化阶段\`（已批准开发基线 + 优化 demo）
   - 设计系统权威：`F:\workbench\DESIGN.zh.md`（项目根）；`F:\workbench\docs\` 下有 MOTION.zh.md / PRD-v1.md
 - **当前阶段**：UI 优化阶段 —— 暗色极简定稿 v1，以 `mira2_v2.html` 为批准开发基线
-- **最后更新**：2026-08-16 22:45
+- **最后更新**：2026-08-16 22:52
 
 ---
 
@@ -29,7 +29,7 @@
 | 抽屉文件夹就地导航 | ✅ 已完成（T15 + T16） | T15 前端逻辑落地；T16 补后端 `path` 字段修复点击无法进入子目录；干净服务下已验证可进入 mediaTemp 等子目录 |
 | 启动 Tab 添加按钮（软件/书签） | ✅ 完成（v8 仿文件夹 Tab） | demo v8：软件/网址工具栏各补「＋」添加按钮（class `add-btn icon-only`，仅图标，文案靠 title/aria-label），绑定 `openAdd('app')`/`openAdd('url')`，复用编辑弹窗与 `mockAdd`（早已支持 app/url）；`openAdd` 标题随类型变「添加软件/添加网址」 |
 | v8 UI 还原与验收清单 | ✅ 完成 | 新建 `workbench-入口管理优化-v8_UI还原与验收清单.md`：v8 相对 mira2_v2 的 delta 指引 + 可勾选验收清单（视觉/布局/功能/交互四维）；含给 PM 引导话术、抽屉机制冲突待拍板项 |
-| 优化阶段2 UI agent 打磨（v2/v3/v4/v5/v6/v7/v7c 示范 demo：视觉走查/拖拽插入线/启动Tab合并/单搜索栏+详情抽屉/主点击直开+详情按钮/卡片排版按DESIGN重做/卡片按钮收到底部操作栏/整体UI打磨 qiaomu-v1/qiaomu-v2/qiaomu-v3 按其他agent规范重排/qiaomu-v4 去分隔线与药丸/qiaomu-v5 hero去装饰+卡片行距star箭头微调/qiaomu-v6 folder去线+launch大标题与工具栏同行） | ✅ 完成（T24–T37，含 F1/F2/F3 待 PM 落回） | 基于 T22 真实前端快照 demo 迭代，仅出示范 HTML（`ui/优化阶段2/`），不碰 localhost/、不进仓库；§8 抽屉机制仍搁置；台账按用户要求改过的都写 |
+| 优化阶段2 UI agent 打磨（v2/v3/v4/v5/v6/v7/v7c 示范 demo：视觉走查/拖拽插入线/启动Tab合并/单搜索栏+详情抽屉/主点击直开+详情按钮/卡片排版按DESIGN重做/卡片按钮收到底部操作栏/整体UI打磨 qiaomu-v1/qiaomu-v2/qiaomu-v3 按其他agent规范重排/qiaomu-v4 去分隔线与药丸/qiaomu-v5 hero去装饰+卡片行距star箭头微调/qiaomu-v6 folder去线+launch大标题与工具栏同行/qiaomu-v7 folder常用入口与全部入口间去 divider） | ✅ 完成（T24–T38，含 F1/F2/F3 待 PM 落回） | 基于 T22 真实前端快照 demo 迭代，仅出示范 HTML（`ui/优化阶段2/`），不碰 localhost/、不进仓库；§8 抽屉机制仍搁置；台账按用户要求改过的都写 |
 | 抽屉机制定稿 | ❓ 待拍板 | demo 实际为挤开式，规范写覆盖式，二者冲突 |
 
 **下一步**：① 启动 Tab 添加按钮已补（v8），文件夹/启动双 Tab 功能已对齐；② 拍板抽屉机制（挤开式 vs 覆盖式）；③ 用户许可后进入真实代码开发，以 `DESIGN.zh.md` + `mira2_v2_UI交付文档.md` 为验收基准。
@@ -114,6 +114,7 @@
 | T35 | 优化阶段2 卡片按参考图去掉分隔线与药丸（qiaomu-v4：统一 → 箭头/去 card-actions/去 ca-type） | 无（原型迭代） | ✅ 完成 | [T35-优化阶段2卡片按参考图去掉分隔线与药丸qiaomu-v4](status/T35-优化阶段2卡片按参考图去掉分隔线与药丸qiaomu-v4.md) |
 | T36 | 优化阶段2 hero 去装饰 + 卡片行距/star/arrow 微调（qiaomu-v5） | 无（原型迭代） | ✅ 完成 | [T36-优化阶段2hero去装饰与卡片行距star箭头微调qiaomu-v5](status/T36-优化阶段2hero去装饰与卡片行距star箭头微调qiaomu-v5.md) |
 | T37 | 优化阶段2 folder tab 去分隔线 + launch tab "快捷启动"大标题与搜索/按钮工具栏同行（qiaomu-v6） | 无（原型迭代） | ✅ 完成 | [T37-优化阶段2folder去线与launch标题工具栏同行qiaomu-v6](status/T37-优化阶段2folder去线与launch标题工具栏同行qiaomu-v6.md) |
+| T38 | 优化阶段2 folder tab 常用入口与全部入口间去 divider（qiaomu-v7） | 无（原型迭代） | ✅ 完成 | [T38-优化阶段2folder常用入口与全部入口间去dividerqiaomu-v7](status/T38-优化阶段2folder常用入口与全部入口间去dividerqiaomu-v7.md) |
 
 ---
 
