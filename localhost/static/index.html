@@ -115,7 +115,10 @@
   }
   .card.loading .card-spinner{display:block;animation:spin .7s linear infinite}
   @keyframes spin{to{transform:rotate(360deg)}}
-  .card-loading-text{position:absolute;left:20px;bottom:16px;font-size:11px;color:var(--primary);display:none}
+  .card-loading-text{
+    position:absolute;top:calc(50% + 18px);left:50%;transform:translateX(-50%);
+    font-size:11px;color:var(--primary);display:none;white-space:nowrap
+  }
   .card.loading .card-loading-text{display:block}
 
   /* ===== v8 工具栏（搜索 + ＋ + 管理，三 Tab 对称常驻）===== */
