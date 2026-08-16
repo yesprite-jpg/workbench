@@ -115,11 +115,6 @@
   }
   .card.loading .card-spinner{display:block;animation:spin .7s linear infinite}
   @keyframes spin{to{transform:rotate(360deg)}}
-  .card-loading-text{
-    position:absolute;top:calc(50% + 18px);left:50%;transform:translateX(-50%);
-    font-size:11px;color:var(--primary);display:none;white-space:nowrap
-  }
-  .card.loading .card-loading-text{display:block}
 
   /* ===== v8 工具栏（搜索 + ＋ + 管理，三 Tab 对称常驻）===== */
   .entry-toolbar{display:flex;align-items:center;gap:12px;margin:8px 0 4px}
@@ -527,8 +522,7 @@ function buildCard(type, item){
     '<span class="card-edit" data-act="edit" title="编辑入口">'+ICON.pencil+'</span>'+
     openBtn+
     '<span class="card-del" data-act="del" title="删除入口">'+ICON.x+'</span>'+
-    '<span class="card-spinner"></span>'+
-    '<span class="card-loading-text">执行中…</span>';
+    '<span class="card-spinner"></span>';
   card.querySelector('[data-act="star"]').onclick=(ev)=>{ ev.stopPropagation(); toggleFav(type,key); refreshAll(); };
   card.querySelector('[data-act="edit"]').onclick=(ev)=>{ ev.stopPropagation(); openEdit(type,item); };
   const ob=card.querySelector('[data-act="open"]');
