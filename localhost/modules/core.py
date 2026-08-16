@@ -28,6 +28,14 @@ MD_SCAN_DEPTH = 3
 ALLOWED_EXTRA = set()
 
 
+def _strip_quotes(s):
+    """剥离用户粘贴路径时带入的首尾单/双引号（如 "D:\\foo\\bar.exe"）。"""
+    s = (s or "").strip()
+    if len(s) >= 2 and s[0] == s[-1] and s[0] in ('"', "'"):
+        s = s[1:-1].strip()
+    return s
+
+
 def find_vault_id(vault_root):
     """在 Obsidian 注册表按路径反查 vault 内部 ID（实测名称不认）。找不到回退 None。"""
     appdata = os.environ.get("APPDATA") or os.path.expanduser("~/AppData/Roaming")
@@ -99,7 +107,7 @@ def add_entry(kind, data):
     cfg = load_cfg()
     entries = cfg.setdefault("entries", [])
     if kind == "folder":
-        raw = (data.get("path") or "").strip()
+        raw = _strip_quotes(data.get("path"))
         if not raw:
             return (False, "文件夹路径必填")
         abspath = os.path.abspath(raw.replace("/", "\\"))
@@ -110,14 +118,14 @@ def add_entry(kind, data):
                 return (False, "该文件夹已在入口中")
         entries.append({"name": name, "path": abspath, "group": (data.get("group") or "").strip()})
     else:  # app / url
-        raw = (data.get("target") or "").strip()
+        raw = _strip_quotes(data.get("target"))
         if not raw:
             return (False, "目标必填")
         if kind == "url":
             if not re.match(r"^https?://", raw, re.IGNORECASE):
                 return (False, "网址须以 http:// 或 https:// 开头")
         else:  # app
-            ap = os.path.normpath(raw.replace("/", "\\"))
+            ap = os.path.abspath(raw.replace("/", "\\"))
             if not os.path.isfile(ap):
                 return (False, "该软件路径不存在（v1 仅支持本地文件）")
             raw = ap
@@ -133,11 +141,11 @@ def delete_entry(kind, key):
     """从 entries.json 删除一个入口（按 path/target 归一匹配）。返回 (ok, error)。"""
     if kind not in ("folder", "app", "url"):
         return (False, "未知类型")
-    if not isinstance(key, str) or not key.strip():
+    if not isinstance(key, str) or not _strip_quotes(key):
         return (False, "key 必填")
     cfg = load_cfg()
     entries = cfg.get("entries", [])
-    nk = os.path.normpath(key.strip().replace("/", "\\"))
+    nk = os.path.normpath(_strip_quotes(key).replace("/", "\\"))
     if kind == "folder":
         kept = [e for e in entries if not (
             e.get("type") in (None, "path") and os.path.normpath(e.get("path", "").replace("/", "\\")) == nk
@@ -167,7 +175,7 @@ def update_entry(kind, old_key, data):
         return (False, "参数格式错误")
     cfg = load_cfg()
     entries = cfg.get("entries", [])
-    ok = os.path.normpath((old_key or "").strip().replace("/", "\\"))
+    ok = os.path.normpath(_strip_quotes(old_key).replace("/", "\\"))
     if kind == "folder":
         idx = next((i for i, e in enumerate(entries)
                     if e.get("type") in (None, "path")
@@ -182,7 +190,7 @@ def update_entry(kind, old_key, data):
     if not name:
         return (False, "名称必填")
     if kind == "folder":
-        raw = (data.get("path") or "").strip()
+        raw = _strip_quotes(data.get("path"))
         if not raw:
             return (False, "文件夹路径必填")
         abspath = os.path.abspath(raw.replace("/", "\\"))
@@ -195,7 +203,7 @@ def update_entry(kind, old_key, data):
                 return (False, "该文件夹已在入口中")
         entries[idx] = {"name": name, "path": abspath, "group": (data.get("group") or "").strip()}
     else:
-        raw = (data.get("target") or "").strip()
+        raw = _strip_quotes(data.get("target"))
         if not raw:
             return (False, "目标必填")
         if kind == "url":
@@ -224,7 +232,7 @@ def delete_entries(kind, keys):
         return (0, "keys 必填")
     cfg = load_cfg()
     entries = cfg.get("entries", [])
-    nk = [os.path.normpath(k.strip().replace("/", "\\")) for k in keys]
+    nk = [os.path.normpath(_strip_quotes(k).replace("/", "\\")) for k in keys]
     if kind == "folder":
         kept = [e for e in entries if not (
             e.get("type") in (None, "path")
