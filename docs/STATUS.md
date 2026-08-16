@@ -14,7 +14,7 @@
   - 设计原型：`F:\workbench\ui\优化阶段\`（已批准开发基线 + 优化 demo）
   - 设计系统权威：`F:\workbench\DESIGN.zh.md`（项目根）；`F:\workbench\docs\` 下有 MOTION.zh.md / PRD-v1.md
 - **当前阶段**：UI 优化阶段 —— 暗色极简定稿 v1，以 `mira2_v2.html` 为批准开发基线
-- **最后更新**：2026-08-16 12:29
+- **最后更新**：2026-08-16 12:40
 
 ---
 
@@ -84,6 +84,7 @@
 | T20 | 卡片 loading "执行中…" 文字与标题重叠 | e243019 | ✅ 已修 | [T20-加载提示文字与卡片标题重叠](status/T20-加载提示文字与卡片标题重叠.md) |
 | T21 | 移除卡片 loading 文案，仅保留转圈动画 | ffc381f | ✅ 已修 | [T21-移除加载文案仅留转圈](status/T21-移除加载文案仅留转圈.md) |
 | T22 | 新建优化阶段2 前端快照 demo + UI agent 迭代指引 | 无（UI 交付物不进仓库） | ✅ 完成 | [T22-新建优化阶段2快照demo与UIagent指引](status/T22-新建优化阶段2快照demo与UIagent指引.md) |
+| T23 | 修复 demo 打开近乎空白（mock /api/manifest 返回结构错误） | 无（UI 交付物不进仓库） | ✅ 已修 | [T23-demo渲染空白manifest返回结构错误](status/T23-demo渲染空白manifest返回结构错误.md) |
 
 ---
 
