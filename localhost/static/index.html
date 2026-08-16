@@ -102,12 +102,13 @@
   .star.on{color:var(--primary)}
   .star svg{width:22px;height:22px}
   /* qiaomu-v5：右下角 → 箭头与 star 视觉尺寸一致，位置参考图四角对齐，stroke 改 1.5 更细 */
+  /* 箭头常驻可见（默认 muted，hover 转蓝），避免用户看不到「打开」入口 */
   .card-arrow{
     position:absolute;right:18px;bottom:18px;
     display:flex;align-items:center;justify-content:center;width:24px;height:24px;
-    color:var(--text);cursor:pointer;opacity:0;transition:opacity .15s ease;border-radius:2px;
+    color:var(--muted);cursor:pointer;opacity:1;transition:color .15s ease;border-radius:2px;
   }
-  .card:hover .card-arrow{opacity:1}
+  .card:hover .card-arrow{color:var(--primary)}
   .card-arrow svg{width:22px;height:22px;stroke:currentColor;stroke-width:1.5;fill:none}
   .card.sm{padding:18px 20px;min-height:96px}
   .card.sm .c-name{font-size:15px}
@@ -578,6 +579,11 @@ async function openUrl(target){
   try{ await api('/api/url/open',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({target})}); }
   catch(e){ alert('打开失败：'+e.message); }
 }
+// 系统级打开文件夹（弹资源管理器）；与卡片箭头「浏览内容」（应用内抽屉）职责区分
+async function openFolderNative(path){
+  try{ await api('/api/open',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path})}); }
+  catch(e){ alert('打开文件夹失败：'+e.message); }
+}
 // 卡片箭头：仅在文件夹卡片出现，用资源管理器打开该文件夹
 function openEntry(type, item){
   if(type!=='folder') return;
@@ -619,7 +625,7 @@ function buildCard(type, item){
     '<span class="star '+(fav?'on':'')+'" data-act="star">'+(fav?ICON.star:ICON.starO)+'</span>'+
     '<div class="c-name">'+esc(item.name)+'</div>'+
     '<div class="c-meta">'+esc(meta)+'</div>'+
-    '<span class="card-arrow" data-act="open" title="打开 / 启动">'+ICON.arrow+'</span>'+
+    '<span class="card-arrow" data-act="open" title="'+(type==='folder'?'浏览内容':'打开 / 启动')+'">'+ICON.arrow+'</span>'+
     '<span class="card-spinner"></span>';
   card.querySelector('[data-act="star"]').onclick=(ev)=>{ ev.stopPropagation(); toggleFav(type,key); refreshAll(); };
   const ob=card.querySelector('[data-act="open"]');
@@ -670,7 +676,7 @@ function openCtxMenu(ev, type, item, card){
   const key = selId(type, keyOf(type, item));
   const items = [];
   if(type==='folder'){
-    items.push({label:'打开文件夹', icon:ICON.arrow, act:()=>openDrawer(item.path)});
+    items.push({label:'打开文件夹', icon:ICON.external, act:()=>openFolderNative(item.path)});
   } else {
     items.push({label:'启动 / 打开', icon:ICON.external, act:()=>withCardLoading(card, ()=> type==='app'?launchApp(item.target):openUrl(item.target))});
     items.push({label:'查看详情', icon:ICON.info, act:()=>openLaunchDrawer(type, item)});
