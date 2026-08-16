@@ -14,7 +14,7 @@
   - 设计原型：`F:\workbench\ui\优化阶段\`（已批准开发基线 + 优化 demo）
   - 设计系统权威：`F:\workbench\DESIGN.zh.md`（项目根）；`F:\workbench\docs\` 下有 MOTION.zh.md / PRD-v1.md
 - **当前阶段**：UI 优化阶段 —— 暗色极简定稿 v1，以 `mira2_v2.html` 为批准开发基线
-- **最后更新**：2026-08-16 12:40
+- **最后更新**：2026-08-16 14:05
 
 ---
 
@@ -29,6 +29,7 @@
 | 抽屉文件夹就地导航 | ✅ 已完成（T15 + T16） | T15 前端逻辑落地；T16 补后端 `path` 字段修复点击无法进入子目录；干净服务下已验证可进入 mediaTemp 等子目录 |
 | 启动 Tab 添加按钮（软件/书签） | ✅ 完成（v8 仿文件夹 Tab） | demo v8：软件/网址工具栏各补「＋」添加按钮（class `add-btn icon-only`，仅图标，文案靠 title/aria-label），绑定 `openAdd('app')`/`openAdd('url')`，复用编辑弹窗与 `mockAdd`（早已支持 app/url）；`openAdd` 标题随类型变「添加软件/添加网址」 |
 | v8 UI 还原与验收清单 | ✅ 完成 | 新建 `workbench-入口管理优化-v8_UI还原与验收清单.md`：v8 相对 mira2_v2 的 delta 指引 + 可勾选验收清单（视觉/布局/功能/交互四维）；含给 PM 引导话术、抽屉机制冲突待拍板项 |
+| 优化阶段2 UI agent 打磨（v2/v3/v4 示范 demo：视觉走查/拖拽插入线/启动Tab合并） | ✅ 完成（T24–T26） | 基于 T22 真实前端快照 demo 迭代，仅出示范 HTML（`ui/优化阶段2/`），不碰 localhost/、不进仓库；§8 抽屉机制仍搁置；台账经用户授权由 UI agent 补录 T24–T26 |
 | 抽屉机制定稿 | ❓ 待拍板 | demo 实际为挤开式，规范写覆盖式，二者冲突 |
 
 **下一步**：① 启动 Tab 添加按钮已补（v8），文件夹/启动双 Tab 功能已对齐；② 拍板抽屉机制（挤开式 vs 覆盖式）；③ 用户许可后进入真实代码开发，以 `DESIGN.zh.md` + `mira2_v2_UI交付文档.md` 为验收基准。
@@ -85,6 +86,9 @@
 | T21 | 移除卡片 loading 文案，仅保留转圈动画 | ffc381f | ✅ 已修 | [T21-移除加载文案仅留转圈](status/T21-移除加载文案仅留转圈.md) |
 | T22 | 新建优化阶段2 前端快照 demo + UI agent 迭代指引 | 无（UI 交付物不进仓库） | ✅ 完成 | [T22-新建优化阶段2快照demo与UIagent指引](status/T22-新建优化阶段2快照demo与UIagent指引.md) |
 | T23 | 修复 demo 打开近乎空白（mock /api/manifest 返回结构错误） | 无（UI 交付物不进仓库） | ✅ 已修 | [T23-demo渲染空白manifest返回结构错误](status/T23-demo渲染空白manifest返回结构错误.md) |
+| T24 | 优化阶段2 demo 视觉走查（v2） | 无（原型迭代） | ✅ 完成 | [T24-优化阶段2demo视觉走查v2](status/T24-优化阶段2demo视觉走查v2.md) |
+| T25 | 优化阶段2 demo 拖拽修复 + 方案A 插入线（v3） | 无（原型迭代） | ✅ 完成 | [T25-优化阶段2demo拖拽修复与插入线v3](status/T25-优化阶段2demo拖拽修复与插入线v3.md) |
+| T26 | 优化阶段2 demo 启动 Tab 合并（v4） | 无（原型迭代） | ✅ 完成 | [T26-优化阶段2demo启动Tab合并v4](status/T26-优化阶段2demo启动Tab合并v4.md) |
 
 ---
 
