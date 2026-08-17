@@ -506,7 +506,7 @@ function toggleFav(type, key){
 function esc(s){ return (s==null?'':String(s)).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 
 // ===== 全局状态 =====
-let FOLDER=[], APP=[], URL=[], TODO=[];
+let FOLDER=[], APP=[], URLS=[], TODO=[];
 let CUR='folder';
 let selMode=false;
 const selected = new Set();          // 元素形如 "folder::<key>"
@@ -537,7 +537,7 @@ async function refreshAll(){
     const m = await api('/api/manifest'); renderNav(m);
     const f = await api('/api/folder/list'); FOLDER = f.entries||[];
     const a = await api('/api/app/list'); APP = a.entries||[];
-    const u = await api('/api/url/list'); URL = u.entries||[];
+    const u = await api('/api/url/list'); URLS = u.entries||[];
     const t = await api('/api/todo'); TODO = t.items||[];
   }catch(e){ console.warn('load failed', e); }
   renderFolder(); renderLaunch(); renderTodo();
@@ -841,14 +841,14 @@ function renderLaunch(){
   // 常用：软件 + 网址 混合成一个 grid，受大输入框过滤
   const fav=[];
   APP.filter(e=>isFav('app',e.target) && nameMatch(e)).forEach(e=>fav.push({type:'app',item:e}));
-  URL.filter(e=>isFav('url',e.target) && nameMatch(e)).forEach(e=>fav.push({type:'url',item:e}));
+  URLS.filter(e=>isFav('url',e.target) && nameMatch(e)).forEach(e=>fav.push({type:'url',item:e}));
   renderSimpleCardsMixed('launch-fav', fav);
   if(term && fav.length===0){
     document.getElementById('launch-fav').innerHTML='<div class="empty-hint">没有匹配「'+esc(term)+'」的入口</div>';
   }
   // 全部：仍按类型分两个折叠区，受大输入框过滤
   const aall=APP.filter(e=>!isFav('app',e.target) && nameMatch(e));
-  const uall=URL.filter(e=>!isFav('url',e.target) && nameMatch(e));
+  const uall=URLS.filter(e=>!isFav('url',e.target) && nameMatch(e));
   renderGrouped('app', aall, 'app-groups', launchFilter);
   renderGrouped('url', uall, 'url-groups', launchFilter);
 }
@@ -985,7 +985,7 @@ function toggleSelect(type, key){
 function updateBatchCount(){ document.getElementById('batch-count').textContent='已选 '+selected.size+' 项'; }
 function batchSelectAll(){
   ['folder','app','url'].forEach(type=>{
-    const list = type==='folder'?FOLDER:(type==='app'?APP:URL);
+    const list = type==='folder'?FOLDER:(type==='app'?APP:URLS);
     const term = type==='folder' ? (searchTerm[type]||'').toLowerCase() : launchFilter.toLowerCase();
     const vis = term ? list.filter(it=>it.name.toLowerCase().includes(term)) : list;
     vis.forEach(it=>selected.add(selId(type,keyOf(type,it))));
@@ -1016,7 +1016,7 @@ async function onDropGroup(type, id, newGroup){
   if(!id) return;
   const [t, key] = splitId(id);
   if(t!==type) return;                       // 仅同类型
-  const list = type==='folder'?FOLDER:(type==='app'?APP:URL);
+  const list = type==='folder'?FOLDER:(type==='app'?APP:URLS);
   const item = list.find(it=>keyOf(type,it)===key);
   if(!item) return;
   if((item.group||'').trim()===newGroup) return;
@@ -1036,7 +1036,7 @@ document.getElementById('launch-search').addEventListener('input', ev=>{
 document.getElementById('launch-search').addEventListener('keydown', async ev=>{
   if(ev.key!=='Enter') return;
   const v=ev.target.value.trim(); if(!v) return;
-  const hits=[...APP, ...URL].filter(e=>e.name.toLowerCase()===v.toLowerCase());
+  const hits=[...APP, ...URLS].filter(e=>e.name.toLowerCase()===v.toLowerCase());
   const hit=hits[0];
   if(hit){ if(APP.includes(hit)) launchApp(hit.target); else openUrl(hit.target); }
   else { alert('未找到匹配项：'+v); }

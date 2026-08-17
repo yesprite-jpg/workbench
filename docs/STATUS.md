@@ -14,7 +14,7 @@
   - 设计原型：`F:\workbench\ui\优化阶段\`（已批准开发基线 + 优化 demo）
   - 设计系统权威：`F:\workbench\DESIGN.zh.md`（项目根）；`F:\workbench\docs\` 下有 MOTION.zh.md / PRD-v1.md
 - **当前阶段**：UI 优化阶段 —— 暗色极简定稿 v1，以 `mira2_v2.html` 为批准开发基线
-- **最后更新**：2026-08-17 15:52
+- **最后更新**：2026-08-17 16:21
 
 ---
 
@@ -37,6 +37,7 @@
 | 按 Tab 导入导出数据 | ✅ 完成（T44） | 回滚到 T43 后重新实现；根因 = 旧 T44 的 folder 识别与 core.py 约定冲突（假设 `type=='folder'`，但真实 folder 无 type），导致导出为空、导入边界错误；新 `backup.py` 统一使用 `type is None or type=='path'`；临时副本 6 项断言全过 |
 | 前端右键单条删除 key 前缀 bug 修复 | ✅ 完成（T47） | 根因 = `index.html:676` 把 `selId(type, keyOf(...))` 当成裸 key 发给 `delOne`，导致请求体 key 带 `type::` 前缀，后端 normpath 后永远失配；修复后 curl 删除 folder/app 均返回 `{"ok":true}`；服务已重启 |
 | 待办删除按钮常驻 + 每个 Tab 旁 hover 导入导出按钮 | ✅ 完成（T48） | 待办 `.t-del` 改为始终可见；导航 `.nav-item` 内追加 `.nav-actions`（导出/导入），hover 显示；复用 T44 `backup.py` 接口；curl 实测 folder/launch/todo 导出与 todo 导入均正常；node --check + py_compile 通过 |
+| 导出按钮 JS 报错修复（T50） | ✅ 完成 | 根因：全局数组变量 `URL` 遮蔽浏览器原生 `URL` 构造函数，导致 `exportTab` 调用 `URL.createObjectURL` 报 `is not a function`、导出失败；将数组变量重命名为 `URLS`（声明+赋值+渲染 filter×2+list×2+hits 共 7 处引用），原生 API 恢复；browser-skill 实跑 `exportTab('folder')` 确认 `typeof URL.createObjectURL==='function'` 且 alert 未被触发（`err:null`） |
 
 **下一步**：① 拍板抽屉机制（挤开式 vs 覆盖式）；② 启动 Tab 添加按钮已补（v8），文件夹/启动双 Tab 功能已对齐。
 **常用命令**：`cd /f/workbench && python -m http.server 797x`（本地预览原型，注意沙箱 FS 坑见 D05）。
