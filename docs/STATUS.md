@@ -14,7 +14,7 @@
   - 设计原型：`F:\workbench\ui\优化阶段\`（已批准开发基线 + 优化 demo）
   - 设计系统权威：`F:\workbench\DESIGN.zh.md`（项目根）；`F:\workbench\docs\` 下有 MOTION.zh.md / PRD-v1.md
 - **当前阶段**：UI 优化阶段 —— 暗色极简定稿 v1，以 `mira2_v2.html` 为批准开发基线
-- **最后更新**：2026-08-17 16:42
+- **最后更新**：2026-08-17 16:57
 
 ---
 
@@ -39,6 +39,7 @@
 | 待办删除按钮 hover 显示 + 每个 Tab 旁 hover 导入导出按钮 | ✅ 完成（T48 + T51） | T48 先改为常驻可见；T51 按用户要求改回 hover 显示（`.t-del` 默认 `opacity:0`，`.todo-item:hover .t-del{opacity:1}`）；导航 `.nav-actions`（导出/导入）保持 hover 显示；复用 T44 `backup.py` 接口；browser-skill + node --check 验证通过 |
 | 导出按钮 JS 报错修复（T50） | ✅ 完成 | 根因：全局数组变量 `URL` 遮蔽浏览器原生 `URL` 构造函数，导致 `exportTab` 调用 `URL.createObjectURL` 报 `is not a function`、导出失败；将数组变量重命名为 `URLS`（声明+赋值+渲染 filter×2+list×2+hits 共 7 处引用），原生 API 恢复；browser-skill 实跑 `exportTab('folder')` 确认 `typeof URL.createObjectURL==='function'` 且 alert 未被触发（`err:null`） |
 | 待办删除按钮从常驻改回 hover 显示（T51） | ✅ 完成 | 用户反馈 T48 常驻删除按钮观感不佳，要求改回 hover 出现；仅改 CSS：`.t-del` 默认 `opacity:0`，`.todo-item:hover .t-del{opacity:1}`，加 `transition`；JS 无改动；browser-skill 验证默认 opacity 0 + CSS 规则 hover opacity 1 生效；修改前已打 tag `T51-baseline` |
+| 待办删除按钮 hover 仍不可见修复（T52） | ✅ 完成 | 根因：`.t-del` 内联 SVG 未设尺寸，导致元素实际宽高 0px，hover 时虽有 `opacity:1` 但完全不可见；修复：给 `.t-del` 加 `width:14px;height:14px;display:inline-flex` 并约束内部 SVG 为 14×14，hover 行时同时 `opacity:1;color:var(--text)`（白色）；browser-skill 验证元素尺寸恢复 14×14；修改前已打 tag `T52-baseline` |
 
 **下一步**：① 拍板抽屉机制（挤开式 vs 覆盖式）；② 启动 Tab 添加按钮已补（v8），文件夹/启动双 Tab 功能已对齐。
 **常用命令**：`cd /f/workbench && python -m http.server 797x`（本地预览原型，注意沙箱 FS 坑见 D05）。

@@ -236,8 +236,9 @@
   .todo-item.done .check svg{opacity:1}
   .todo-item.done .t-text{text-decoration:line-through;color:var(--muted)}
   .t-text{font-size:15px;flex:1;cursor:pointer}
-  .t-del{font-size:14px;color:var(--muted);cursor:pointer;opacity:0;transition:opacity .12s,color .12s}
-  .todo-item:hover .t-del{opacity:1}
+  .t-del{font-size:14px;color:var(--muted);cursor:pointer;opacity:0;transition:opacity .12s,color .12s;width:14px;height:14px;display:inline-flex;align-items:center;justify-content:center}
+  .t-del svg{width:14px;height:14px}
+  .todo-item:hover .t-del{opacity:1;color:var(--text)}
   .t-del:hover{color:var(--text)}
   .todo-status{font-size:11px;color:var(--muted);margin-top:24px}
 
