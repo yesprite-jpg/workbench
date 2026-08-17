@@ -14,7 +14,7 @@
   - 设计原型：`F:\workbench\ui\优化阶段\`（已批准开发基线 + 优化 demo）
   - 设计系统权威：`F:\workbench\DESIGN.zh.md`（项目根）；`F:\workbench\docs\` 下有 MOTION.zh.md / PRD-v1.md
 - **当前阶段**：UI 优化阶段 —— 暗色极简定稿 v1，以 `mira2_v2.html` 为批准开发基线
-- **最后更新**：2026-08-17 00:10
+- **最后更新**：2026-08-17 12:55
 
 ---
 
@@ -34,8 +34,9 @@
 | qiaomu-v8 还原进真实前端 | ✅ 完成（T41） | 以 v8 demo 为蓝本整体覆盖 `localhost/static/index.html` 后精准替换数据层：mock→fetch、收藏真持久化、导航图标兼容、F2 后端 note/added（隔离单测 ALL PASS）、弹窗备注字段、hash 路由、移除自动抽屉；视觉 token 代码级逐条对齐验收清单 §3/§5，5 处已确认偏离全保留；node --check + serve.py curl 验证通过，浏览器肉眼复核待用户做 |
 | 文件夹点击"失灵"排查 + serve.py 禁缓存 | ✅ 完成（T42） | 用户反馈点文件夹打不开；比对 HEAD 原版前端确认点击逻辑无回归，puppeteer 真实 Chrome 点击验证抽屉正常打开（媒体库 23 文件，无 JS 报错）；根因是 serve.py 无缓存头导致浏览器缓存旧版 index.html；已给 `Handler._send` 加 `Cache-Control: no-store` 等头并重启生效 |
 | 抽屉机制定稿 | ❓ 待拍板 | demo 实际为挤开式（`.main.shifted{padding-right:476px}`），规范写覆盖式，二者冲突；本期按现状还原 |
+| 按 Tab 导入导出数据 | ✅ 完成（T44） | 回滚到 T43 后重新实现；根因 = 旧 T44 的 folder 识别与 core.py 约定冲突（假设 `type=='folder'`，但真实 folder 无 type），导致导出为空、导入边界错误；新 `backup.py` 统一使用 `type is None or type=='path'`；临时副本 6 项断言全过 |
 
-**下一步**：① 启动 Tab 添加按钮已补（v8），文件夹/启动双 Tab 功能已对齐；② 拍板抽屉机制（挤开式 vs 覆盖式）；③ 用户许可后进入真实代码开发，以 `DESIGN.zh.md` + `mira2_v2_UI交付文档.md` 为验收基准。
+**下一步**：① 重启 `localhost:8765` 服务使 T43 + 新 T44 生效；② 启动 Tab 添加按钮已补（v8），文件夹/启动双 Tab 功能已对齐；③ 拍板抽屉机制（挤开式 vs 覆盖式）。
 **常用命令**：`cd /f/workbench && python -m http.server 797x`（本地预览原型，注意沙箱 FS 坑见 D05）。
 
 ---
@@ -120,6 +121,7 @@
 | T38 | 优化阶段2 folder tab 常用入口与全部入口间去 divider（qiaomu-v7） | 无（原型迭代） | ✅ 完成 | [T38-优化阶段2folder常用入口与全部入口间去dividerqiaomu-v7](status/T38-优化阶段2folder常用入口与全部入口间去dividerqiaomu-v7.md) |
 | T39 | 优化阶段2 分组线去除，用分组标题 + 留白做分隔（qiaomu-v8：删 .group border-top / 分组间 40px 留白 / 标题 15px·600 锚点） | 无（原型迭代） | ✅ 完成 | [T39-优化阶段2分组线去除用分组标题做分隔qiaomu-v8](status/T39-优化阶段2分组线去除用分组标题做分隔qiaomu-v8.md) |
 | T40 | 优化阶段2 qiaomu-v8 PM 交付与验收清单（提示词+规格+功能向改动+DESIGN 偏离+验收清单） | 无（文档交付物） | ✅ 完成 | [T40-优化阶段2qiaomu-v8-PM交付与验收清单文档](status/T40-优化阶段2qiaomu-v8-PM交付与验收清单文档.md) |
+| T44 | 按 Tab 导入导出数据（回滚到 T43 后重新实现；修复旧 T44 folder 类型识别冲突） | <提交后补> | ✅ 完成（临时副本 6 项断言全过） | [T44-按Tab导入导出数据](status/T44-按Tab导入导出数据.md) |
 
 ---
 
