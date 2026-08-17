@@ -125,7 +125,7 @@
 | T40 | 优化阶段2 qiaomu-v8 PM 交付与验收清单（提示词+规格+功能向改动+DESIGN 偏离+验收清单） | 无（文档交付物） | ✅ 完成 | [T40-优化阶段2qiaomu-v8-PM交付与验收清单文档](status/T40-优化阶段2qiaomu-v8-PM交付与验收清单文档.md) |
 | T44 | 按 Tab 导入导出数据（回滚到 T43 后重新实现；修复旧 T44 folder 类型识别冲突） | 76fc49e | ✅ 完成（临时副本 6 项断言全过） | [T44-按Tab导入导出数据](status/T44-按Tab导入导出数据.md) |
 | T47 | 前端右键单条删除 key 前缀 bug 修复（`selId` 误传导致 key 带 `type::` 前缀） | 84682be | ✅ 完成（curl folder/app 删除均 ok） | [T47-前端删除key前缀bug修复](status/T47-前端删除key前缀bug修复.md) |
-| T48 | 待办删除按钮常驻 + 每个 Tab 旁 hover 导入导出按钮 | <提交后补> | ✅ 完成（curl 导出/导入正常；node --check + py_compile 通过） | [T48-待办删除按钮与Tab导入导出按钮](status/T48-待办删除按钮与Tab导入导出按钮.md) |
+| T48 | 待办删除按钮常驻 + 每个 Tab 旁 hover 导入导出按钮 | d302e1b | ✅ 完成（curl 导出/导入正常；node --check + py_compile 通过） | [T48-待办删除按钮与Tab导入导出按钮](status/T48-待办删除按钮与Tab导入导出按钮.md) |
 
 ---
 
