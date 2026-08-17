@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>工作台 · 当前 UI 快照 Demo（优化阶段2）</title>
+<style>
+  :root{
+    --bg:#000000; --surface:#0a0a0a; --text:#ffffff; --muted:#666666;
+    --muted-light:#888888; --hairline:#333333; --hairline-hover:#555555;
+    --primary:#4285f4; --radius:2px; --hairline-soft:#222222; --path:#444444;
+  }
+  [data-theme="light"]{
+    --bg:#ffffff; --surface:#fafafa; --text:#000000; --muted:#999999;
+    --muted-light:#666666; --hairline:#e0e0e0; --hairline-hover:#cccccc;
+    --primary:#1967d2; --hairline-soft:#e0e0e0; --path:#999999;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    font-variant-numeric:tabular-nums;   /* qiaomu：数字对齐，避免计数/日期跳动 */
+  }
+  ::selection{background:var(--primary);color:#fff}
+  ::-webkit-scrollbar{width:4px;height:4px}
+  ::-webkit-scrollbar-thumb{background:var(--hairline);border-radius:2px}
+  ::-webkit-scrollbar-track{background:transparent}
+  svg{display:block}
+
+  /* ===== 骨架 ===== */
+  .app{display:flex;height:100vh;width:100%;overflow:hidden}
+  .sidebar{
+    width:240px;min-width:240px;height:100vh;padding:32px 24px 20px;
+    border-right:1px solid var(--hairline);display:flex;flex-direction:column;
+  }
+  .brand{font-size:13px;letter-spacing:1px;color:var(--muted-light);margin-bottom:48px}
+  .nav{display:flex;flex-direction:column;gap:12px}
+  .nav-item{
+    position:relative;display:flex;align-items:center;gap:10px;padding:10px 0;
+    font-size:14px;color:var(--muted);cursor:pointer;background:none;border:0;text-align:left;width:100%;
+    font-family:inherit;transition:color .12s;
+  }
+  .nav-item:hover{color:var(--text)}
+  .nav-item svg{width:18px;height:18px;flex:none}
+  .nav-item.active{color:var(--text)}
+  .nav-item.active::before{
+    content:"";position:absolute;left:-24px;top:50%;transform:translateY(-50%);
+    width:1px;height:20px;background:var(--text);
+  }
+  .sidebar-bottom{margin-top:auto}
+  .quick{
+    border:0;border-bottom:1px solid var(--hairline);background:transparent;color:var(--text);
+    font-size:13px;padding:8px 0;width:100%;outline:none;font-family:inherit;
+  }
+  .quick::placeholder{color:var(--muted-light)}
+  .quick:focus{border-color:var(--primary)}  /* 全局速记聚焦=主蓝，作为签名蓝点 */
+  .footer{display:flex;justify-content:space-between;align-items:center;margin-top:16px}
+  .footer .local{font-size:11px;color:var(--muted)}
+  .icon-btn{background:none;border:0;color:var(--muted);cursor:pointer;padding:4px;display:flex}
+  .icon-btn:hover{color:var(--text)}
+  .icon-btn svg{width:14px;height:14px}
+
+  /* ===== 主区 ===== */
+  .main{flex:1;overflow-y:auto;padding:48px 56px;transition:padding-right .2s}
+  .main.shifted{padding-right:476px}
+  .block-title{
+    font-size:11px;text-transform:uppercase;letter-spacing:2.5px;color:var(--muted);
+    margin-bottom:12px;
+  }
+  .block-title.mt{margin-top:48px}
+  .divider{border:0;border-top:1px solid var(--hairline);margin:48px 0}
+  .eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:2.5px;color:var(--muted);margin-bottom:12px}  /* 对齐 DESIGN eyebrow token（11px 大写） */
+  .hero-title{font-size:52px;font-weight:500;line-height:1.1;margin:4px 0}
+  .hero-meta{font-size:13px;color:var(--muted)}
+  .hero-path{font-size:12px;color:var(--path);margin:8px 0 20px;word-break:break-all}
+  .ghost-btn{
+    border:1px solid var(--hairline);background:transparent;color:var(--text);
+    font-size:13px;padding:8px 20px;border-radius:var(--radius);cursor:pointer;font-family:inherit;
+    transition:border-color .12s;
+  }
+  .ghost-btn:hover{border-color:var(--text)}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;margin-top:16px}
+  .card{
+    position:relative;border:1px solid var(--hairline);border-radius:var(--radius);padding:16px;cursor:pointer;
+    transition:border-color .12s, transform .08s;background:transparent;
+    display:flex;flex-direction:column;min-height:104px;
+  }
+  .card:hover{border-color:var(--hairline-hover)}
+  .card .c-name{font-size:16px;font-weight:500;line-height:1.3;letter-spacing:-.01em;padding-right:28px}
+  .card .c-meta{font-size:13px;color:var(--muted);margin-top:4px;min-height:19px}
+  /* star-toggle：规范 DESIGN §star-toggle size:24px */
+  .star{position:absolute;top:12px;right:12px;width:24px;height:24px;color:var(--muted-light);cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .star.on{color:var(--primary)}
+  .star svg{width:20px;height:20px}
+  /* 卡片底部操作栏：参考用户截图，hairline 分隔线常驻，左下药丸类型标签，右下三图标横排 */
+  .card-actions{
+    margin-top:auto;padding-top:12px;display:flex;align-items:center;justify-content:space-between;
+    border-top:1px solid var(--hairline);
+  }
+  .card-actions .ca-type{
+    font-size:11px;color:var(--muted);line-height:1;
+    border:1px solid var(--hairline);border-radius:var(--radius);padding:3px 7px;
+  }
+  .card-actions .ca-btns{display:flex;align-items:center;gap:2px}
+  .card-actions .ca-btns > span{
+    display:flex;align-items:center;justify-content:center;width:28px;height:28px;
+    color:var(--muted-light);cursor:pointer;opacity:.55;transition:opacity .12s,color .12s;
+  }
+  .card:hover .card-actions .ca-btns > span{opacity:1}
+  .card-actions .ca-btns > span:hover{color:var(--primary)}
+  .card-actions .ca-btns > span svg{width:16px;height:16px}
+  .card-actions .ca-btns > .card-del:hover{color:var(--text)}
+  .card.sm{padding:14px 16px;min-height:96px}
+  .card.sm .c-name{font-size:15px}
+  .card.sm .c-meta{font-size:12px;min-height:18px}
+  .card.selected{border-color:var(--primary)}
+  /* 卡片加载态：点击命令下发后即时反馈 + 防重复点击 */
+  .card.loading{pointer-events:none;opacity:.5}
+  .card.loading .c-name,.card.loading .c-meta,.card.loading .card-actions{opacity:.6}
+  .card-spinner{
+    position:absolute;top:50%;left:50%;width:20px;height:20px;margin:-10px 0 0 -10px;
+    border:2px solid var(--hairline);border-top-color:var(--primary);border-radius:50%;
+    display:none;
+  }
+  .card.loading .card-spinner{display:block;animation:spin .7s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* ===== v7（修订）：按 DESIGN.zh.md 重做卡片排版 ===== */
+  /* 频率分层（合规：网格锁死 240px §352，故占地不变；靠 surface 颜色层级 + 信息多寡区分，禁止字重堆叠 §338） */
+  .card.hot{background:var(--surface)}            /* 高频/常用卡用 surface(#0a0a0a) 略亮于 bg(#000)，作视觉层级突出 */
+  .card.hot .c-meta{margin-top:8px}
+
+
+  /* ===== v8 工具栏（搜索 + ＋ + 管理，三 Tab 对称常驻）===== */
+  .entry-toolbar{display:flex;align-items:center;gap:12px;margin:8px 0 4px}
+  .entry-search{
+    flex:1;min-width:0;border:0;border-bottom:1px solid var(--hairline);
+    background:transparent;color:var(--text);font-size:14px;padding:8px 0;outline:none;font-family:inherit;
+  }
+  .entry-search::placeholder{color:var(--muted-light)}
+  .entry-search:focus{border-color:var(--primary)}  /* DESIGN §449：聚焦=主蓝 */
+  .add-btn.icon-only{
+    border:1px solid var(--hairline);background:transparent;color:var(--muted);
+    padding:8px 10px;border-radius:var(--radius);cursor:pointer;display:flex;align-items:center;justify-content:center;
+    transition:border-color .12s,color .12s;
+  }
+  .add-btn.icon-only svg{width:14px;height:14px;color:var(--primary);display:block}
+  .add-btn.icon-only:hover{border-color:var(--text);color:var(--text)}
+  .manage-btn{
+    border:1px solid var(--hairline);background:transparent;color:var(--muted);
+    font-size:13px;padding:8px 16px;border-radius:var(--radius);cursor:pointer;font-family:inherit;
+    transition:border-color .12s,color .12s;white-space:nowrap;
+  }
+  .manage-btn:hover{border-color:var(--text);color:var(--text)}
+  .manage-btn.active{border-color:var(--primary);color:var(--primary)}
+  .collapse{
+    margin:16px 0 2px;font-size:13px;color:var(--muted);cursor:pointer;
+    background:none;border:0;padding:0;font-family:inherit;user-select:none;transition:color .12s;
+  }
+  .collapse:hover{color:var(--primary)}
+  /* 启动 Tab 合并后，两个"全部"区之间用间距代替分隔线（软件/网址弱分类，不喧宾夺主） */
+  #url-collapse{margin-top:28px}
+  /* v5：启动 Tab 去掉小搜索栏后，工具栏按钮靠右，与顶部大输入框形成上下层次 */
+  #launch-toolbar{justify-content:flex-end}
+
+  /* ===== 分组折叠 ===== */
+  .group{margin-top:6px;padding-top:16px;border-top:1px solid var(--hairline)}
+  .group:first-of-type{border-top:0;padding-top:0;margin-top:0}
+  .group-head{display:flex;align-items:center;gap:10px;padding:12px 0;cursor:pointer}
+  .caret{width:14px;height:14px;color:var(--muted);transition:transform .12s;flex:none;transform:rotate(90deg)}
+  .caret.collapsed{transform:rotate(0)}
+  .g-name{font-size:14px;font-weight:500}
+  .g-count{font-size:12px;color:var(--muted)}
+  .g-rename{margin-left:auto;background:none;border:0;color:var(--muted);cursor:pointer;padding:4px;display:flex;opacity:0;transition:opacity .12s}
+  .group-head:hover .g-rename{opacity:1}
+  .g-rename:hover{color:var(--primary)}
+  .g-rename svg{width:15px;height:15px}
+  .g-select{margin-left:auto;background:none;border:1px solid var(--hairline);color:var(--muted);font-size:12px;padding:4px 12px;border-radius:var(--radius);cursor:pointer;font-family:inherit;transition:border-color .12s,color .12s}
+  .g-select:hover{border-color:var(--text);color:var(--text)}
+  .group-body .grid{margin-top:16px}
+  /* 拖拽插入线（方案 A）：hover 目标卡片顶/底出现 2px 主蓝实线，表示"放这里之前/之后" */
+  .card.drop-before::before,
+  .card.drop-after::after{
+    content:'';position:absolute;left:0;right:0;height:2px;
+    background:var(--primary);border-radius:2px;pointer-events:none;
+  }
+  .card.drop-before::before{top:-9px}
+  .card.drop-after::after{bottom:-9px}
+  .card.drop-before,.card.drop-after{border-color:var(--primary)}  /* DESIGN §463：不用 rgba 透明模拟层级，改主蓝描边 */
+
+  .launch-input{
+    border:0;border-bottom:1px solid var(--hairline);background:transparent;color:var(--text);
+    font-size:22px;padding:8px 0;width:100%;outline:none;font-family:inherit;margin-bottom:48px;
+  }
+  .launch-input::placeholder{color:var(--muted-light)}
+  .launch-input:focus{border-color:var(--primary)}
+
+  /* ===== 待办 ===== */
+  .todo-input{
+    border:0;border-bottom:1px solid var(--hairline);background:transparent;color:var(--text);
+    font-size:22px;padding:8px 0;width:100%;outline:none;font-family:inherit;margin-bottom:32px;
+  }
+  .todo-input::placeholder{color:var(--muted-light)}
+  .todo-input:focus{border-color:var(--primary)}
+  .todo-item{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--hairline-soft)}
+  .todo-item.dragging{opacity:.4}
+  .drag{font-size:12px;color:var(--muted);cursor:grab;opacity:0;user-select:none}
+  .todo-item:hover .drag{opacity:1}
+  .check{
+    width:16px;height:16px;border:1px solid var(--hairline);border-radius:var(--radius);
+    flex:none;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--primary);
+  }
+  .check svg{width:12px;height:12px;opacity:0}
+  .todo-item.done .check svg{opacity:1}
+  .todo-item.done .t-text{text-decoration:line-through;color:var(--muted)}
+  .t-text{font-size:15px;flex:1;cursor:pointer}
+  .t-del{font-size:14px;color:var(--muted);cursor:pointer;opacity:0}
+  .todo-item:hover .t-del{opacity:1}
+  .t-del:hover{color:var(--text)}
+  .todo-status{font-size:11px;color:var(--muted);margin-top:24px}
+
+  /* ===== 抽屉 ===== */
+  .drawer{
+    position:fixed;top:0;right:0;width:420px;height:100vh;background:var(--surface);
+    border-left:1px solid var(--hairline);padding:32px 28px;overflow-y:auto;
+    transform:translateX(100%);transition:transform .2s;z-index:100;display:flex;flex-direction:column;
+  }
+  .drawer.open{transform:translateX(0)}
+  .drawer-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}
+  .back{
+    border:1px solid var(--hairline);border-radius:20px;padding:6px 14px;font-size:12px;
+    color:var(--muted-light);background:transparent;cursor:pointer;font-family:inherit;display:flex;gap:6px;align-items:center;
+  }
+  .back:hover{color:var(--text);border-color:var(--hairline-hover)}
+  .close{background:none;border:0;color:var(--muted);cursor:pointer;padding:4px;display:flex}
+  .close:hover{color:var(--text)}
+  .close svg{width:18px;height:18px}
+  .d-title{font-size:26px;font-weight:500;margin-bottom:4px}
+  .d-sub{font-size:13px;color:var(--muted);margin-bottom:24px}
+  .d-divider{border:0;border-top:1px solid var(--hairline);margin:0 0 16px}
+  .file-row{display:flex;align-items:center;gap:12px;padding:14px 0;cursor:pointer}
+  .file-row:hover .f-name{color:var(--text)}
+  .file-row.dir .f-name{color:var(--primary)}
+  .file-row.dir svg{color:var(--primary)}
+  .file-row svg{width:15px;height:15px;color:var(--muted);flex:none}
+  .f-name{font-size:14px;flex:1}
+  .f-time{font-size:12px;color:var(--muted);flex:none}
+
+  /* ===== 弹窗（添加/编辑入口、编辑分组）===== */
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:200;display:none;align-items:center;justify-content:center}
+  .modal.open{display:flex}
+  .modal-box{width:420px;max-width:90vw;background:var(--surface);border:1px solid var(--hairline);border-radius:var(--radius);padding:28px}
+  .modal-box h3{font-size:16px;font-weight:500;margin-bottom:20px}
+  .modal-label{font-size:12px;color:var(--muted);margin:14px 0 6px;display:block}
+  /* 添加弹窗：类型段（启动 Tab 共用 ＋ 时选 软件/网址），单蓝描边、无新色相 */
+  .type-seg{display:flex;gap:8px;margin-bottom:14px}
+  .type-seg button{
+    flex:1;padding:8px 0;border:1px solid var(--hairline);background:transparent;color:var(--muted);
+    font-size:13px;font-family:inherit;cursor:pointer;border-radius:var(--radius);
+    transition:color .12s,border-color .12s;
+  }
+  .type-seg button:hover{color:var(--text)}
+  .type-seg button.active{color:var(--text);border-color:var(--primary)}
+  .modal-input{border:0;border-bottom:1px solid var(--hairline);background:transparent;color:var(--text);font-size:14px;padding:8px 0;width:100%;outline:none;font-family:inherit}
+  .modal-input:focus{border-color:var(--primary)}
+  .modal-input::placeholder{color:var(--muted-light)}
+  .modal-err{color:var(--primary);font-size:12px;min-height:16px;margin-top:12px}
+  .modal-actions{display:flex;justify-content:flex-end;gap:12px;margin-top:8px}
+  .modal-cancel{border:1px solid var(--hairline);background:transparent;color:var(--muted);font-size:13px;padding:8px 18px;border-radius:var(--radius);cursor:pointer;font-family:inherit;transition:border-color .12s,color .12s}
+  .modal-cancel:hover{color:var(--text);border-color:var(--hairline-hover)}
+  .modal-ok{background:var(--primary);color:#fff;border:0;font-size:13px;padding:8px 18px;border-radius:var(--radius);cursor:pointer;font-family:inherit}
+  .modal-ok:hover{opacity:.9}
+
+  /* ===== 批量条 ===== */
+  .batch-bar{
+    position:fixed;left:50%;bottom:24px;transform:translateX(-50%);
+    background:var(--surface);border:1px solid var(--hairline);border-radius:2px;
+    padding:12px 20px;display:flex;align-items:center;gap:16px;z-index:150;min-width:320px;
+  }
+  .batch-bar #batch-count{font-size:13px;color:var(--text)}
+  .batch-bar .ghost-btn{padding:6px 14px}
+
+  /* 键盘可达性：仅键盘聚焦时显示主蓝描边，鼠标点击不触发（不引入新色相） */
+  .nav-item:focus-visible,.ghost-btn:focus-visible,.add-btn:focus-visible,.manage-btn:focus-visible,
+  .icon-btn:focus-visible,.modal-cancel:focus-visible,.modal-ok:focus-visible,.back:focus-visible,
+  .close:focus-visible,.g-select:focus-visible,.g-rename:focus-visible,.check:focus-visible{
+    outline:1px solid var(--primary);outline-offset:2px;
+  }
+
+  /* ===== 整体打磨（qiaomu 工艺吸收，锁定 token 不动）===== */
+  /* 按压反馈：qiaomu 要求 active 即时缩放（50–100ms）。DESIGN 允许 transform 过渡 */
+  .ghost-btn,.add-btn.icon-only,.manage-btn,.modal-ok,.modal-cancel,.back,.g-select,.type-seg button,.icon-btn{
+    transition:border-color .12s, color .12s, transform .08s;
+  }
+  .ghost-btn:active,.add-btn.icon-only:active,.manage-btn:active,.modal-ok:active,.modal-cancel:active,.back:active,.g-select:active,.type-seg button:active,.icon-btn:active{transform:scale(.97)}
+  .nav-item:active{transform:scale(.98)}
+  .card:active{transform:scale(.992)}
+  /* 空状态：DESIGN §440 / qiaomu 状态完整 —— 文字 + 弱色，不堆图标不引入彩色 */
+  .empty-hint{color:var(--muted);font-size:13px;padding:28px 0;text-align:center}
+  .empty-hint.left{text-align:left}
+  /* 首屏加载：轻微降透明，避免整页空白突跳（opacity 为 DESIGN 允许过渡属性） */
+  .main.init-loading{opacity:.5}
+  /* 窄屏硬化：防横向溢出、收窄侧栏（桌面优先，移动断点待 PM 拍板） */
+  @media (max-width:900px){
+    .sidebar{width:208px;min-width:208px;padding:28px 18px 16px}
+    .brand{margin-bottom:32px}
+    .main{padding:32px 28px}
+    .main.shifted{padding-right:32px}
+    .grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+    .hero-title{font-size:40px}
+    .drawer{width:360px}
+  }
+  /* 无障碍：尊重减少动效偏好 */
+  @media (prefers-reduced-motion: reduce){
+    *{animation:none!important;transition:none!important}
+    .drawer{transition:none}
+  }
+
+  .hidden{display:none!important}
+</style>
+</head>
+<body data-theme="dark">
+<div class="app">
+  <!-- 侧边栏 -->
+  <aside class="sidebar">
+    <div class="brand">工作台</div>
+    <nav class="nav" id="nav"></nav>
+    <div class="sidebar-bottom">
+      <input class="quick" id="quick" placeholder="速记…按回车存入待办" autocomplete="off">
+      <div class="footer">
+        <span class="local">本地 · 零账号</span>
+        <button class="icon-btn" id="theme" title="切换主题"></button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 主区 -->
+  <main class="main" id="main">
+    <section id="tab-folder">
+      <div class="block-title">最近打开</div>
+      <div id="hero"></div>
+      <hr class="divider">
+      <div class="block-title">常用入口</div>
+      <div class="grid" id="folder-fav"></div>
+      <hr class="divider">
+      <div class="entry-toolbar" id="folder-toolbar">
+        <input class="entry-search" id="entrySearch" placeholder="搜索入口…" autocomplete="off">
+        <button class="add-btn icon-only" id="folder-add" title="添加入口" aria-label="添加入口"></button>
+        <button class="manage-btn" id="folder-manage">管理</button>
+      </div>
+      <div class="collapse" id="folder-collapse">全部入口 →</div>
+      <div id="folder-groups"></div>
+    </section>
+
+    <section id="tab-launch" class="hidden">
+      <input class="launch-input" id="launch-input" placeholder="搜索并启动软件/网址，回车启动…" autocomplete="off">
+      <div class="entry-toolbar" id="launch-toolbar">
+        <button class="add-btn icon-only" id="launch-add" title="添加入口" aria-label="添加入口"></button>
+        <button class="manage-btn" id="launch-manage">管理</button>
+      </div>
+      <div class="block-title" style="margin-top:8px">常用软件与网址</div>
+      <div class="grid" id="launch-fav"></div>
+      <div class="collapse" id="app-collapse">全部软件 →</div>
+      <div id="app-groups"></div>
+      <div class="collapse" id="url-collapse">全部网址 →</div>
+      <div id="url-groups"></div>
+    </section>
+
+    <section id="tab-todo" class="hidden">
+      <input class="todo-input" id="todo-input" placeholder="随手记，回车即存…" autocomplete="off">
+      <div id="todo-list"></div>
+      <div class="todo-status" id="todo-status"></div>
+    </section>
+  </main>
+
+  <!-- 抽屉 -->
+  <aside class="drawer" id="drawer">
+    <div class="drawer-head">
+      <button class="back" id="drawer-back"><span id="drawer-back-label">← 文件夹</span></button>
+      <button class="close" id="drawer-close"></button>
+    </div>
+    <div class="d-title" id="drawer-title"></div>
+    <div class="d-sub" id="drawer-sub"></div>
+    <hr class="d-divider">
+    <div id="drawer-files"></div>
+  </aside>
+
+  <!-- 添加/编辑入口弹窗 -->
+  <div class="modal" id="edit-modal">
+    <div class="modal-box">
+      <h3 id="edit-title">添加</h3>
+      <div class="type-seg hidden" id="edit-type-seg">
+        <button type="button" data-t="app" class="active">软件</button>
+        <button type="button" data-t="url">网址</button>
+      </div>
+      <label class="modal-label" for="edit-name">名称</label>
+      <input class="modal-input" id="edit-name" placeholder="如：素材库 / Chrome / 维基">
+      <label class="modal-label" id="edit-field2-label" for="edit-field2">路径</label>
+      <input class="modal-input" id="edit-field2" placeholder="F:\path\xxx">
+      <label class="modal-label" for="edit-group">分组（可选）</label>
+      <input class="modal-input" id="edit-group" placeholder="如：工具 / 课程 / 开发">
+      <div class="modal-err" id="edit-err"></div>
+      <div class="modal-actions">
+        <button class="modal-cancel" id="edit-cancel">取消</button>
+        <button class="modal-ok" id="edit-ok">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 编辑分组弹窗 -->
+  <div class="modal" id="group-edit-modal">
+    <div class="modal-box">
+      <h3>编辑分组</h3>
+      <label class="modal-label" for="group-name">分组名称（留空 = 未分组）</label>
+      <input class="modal-input" id="group-name" placeholder="如：工具 / 课程 / 开发">
+      <div class="modal-err" id="group-err"></div>
+      <div class="modal-actions">
+        <button class="modal-cancel" id="group-cancel">取消</button>
+        <button class="modal-ok" id="group-ok">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 批量条 -->
+  <div class="batch-bar hidden" id="batch-bar">
+    <span id="batch-count">已选 0 项</span>
+    <button class="ghost-btn" id="batch-all">全选可见</button>
+    <button class="ghost-btn" id="batch-cancel">取消</button>
+    <button class="modal-ok" id="batch-del">删除</button>
+  </div>
+</div>
+
+<script>
+/* =========================================================================
+ * 当前 UI 快照 Demo（优化阶段2）
+ * 说明：本文件 = F:\workbench\localhost\static\index.html 的视觉/交互快照，
+ * 但把所有后端 API（/api/*）改成【前端内存 mock】，所以直接用浏览器打开即可，
+ * 无需运行 serve.py。CSS 与渲染逻辑与原前端 1:1 一致，仅数据层被替换。
+ * UI agent 调整 UI 时，请直接改本文件的 <style> 与渲染逻辑；
+ * 更改合并回真实前端时，再 diff 到 F:\workbench\localhost\static\index.html。
+ * ========================================================================= */
+
+const ICON = {
+  folder:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>',
+  rocket:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 15c-1 1-1.5 4-1.5 4s3-.5 4-1.5M14 4c3 0 6 3 6 6 0 4-5 9-9 9-2 0-4-.5-5-1.5C4 16 3 9 9 4c1 1 2 2 3 3l-2 4 4-2c1 1 2 2 3 3z"/></svg>',
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12l5 5 9-11"/></svg>',
+  checkSquare:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 12l3 3 5-6" stroke-width="1.5"/></svg>',
+  sun:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg>',
+  file:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5z"/><path d="M14 3v5h5"/></svg>',
+  star:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.8 6.8 19.1l1-5.8L3.5 9.2l5.9-.9L12 3z"/></svg>',
+  starO:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.8 6.8 19.1l1-5.8L3.5 9.2l5.9-.9L12 3z"/></svg>',
+  x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 5v14M5 12h14"/></svg>',
+  pencil:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 20h4L18 10l-4-4L4 16v4z"/><path d="M14 6l4 4"/></svg>',
+  caret:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 6l6 6-6 6"/></svg>',
+  arrow:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+  external:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 13v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3"/></svg>',
+  info:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>'
+};
+const ICON_NAME = {folder:'folder', launch:'rocket', todo:'checkSquare'};
+const CAP = {folder:8, app:5, url:5};   // 收藏上限（刻意为之，勿统一）
+const FAV_KEY = 'wb_fav_v1';
+let FAV = loadFav();
+function loadFav(){
+  try {
+    const raw = localStorage.getItem(FAV_KEY);
+    if(raw) return JSON.parse(raw);
+    // v7 示范默认：预置几个常用项作为"高频"代理，便于直接看到密度分层效果（仅 demo 持久化）
+    const def = ['F:\\player\\mpv.exe','C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe','https://github.com','https://forum.obsidian.md','https://bilibili.com'];
+    localStorage.setItem(FAV_KEY, JSON.stringify(def));
+    return def;
+  } catch(e){ return []; }
+}
+function saveFav(){ /* demo 不落盘 */ }
+function isFav(type, key){ return FAV.some(f=>f.type===type && f.key===key); }
+function toggleFav(type, key){
+  if(isFav(type, key)){
+    FAV = FAV.filter(f=>!(f.type===type && f.key===key));
+  } else {
+    const cur = FAV.filter(f=>f.type===type).length;
+    if(cur >= CAP[type]){ alert((type==='folder'?'常用入口':'常用'+(type==='app'?'软件':'网址'))+'最多保留 '+CAP[type]+' 个'); return; }
+    FAV.push({type, key});
+  }
+  saveFav();
+}
+
+function esc(s){ return (s==null?'':String(s)).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+// ===== 全局状态 =====
+let FOLDER=[], APP=[], URL=[], TODO=[];
+let CUR='folder';
+let selMode=false;
+const selected = new Set();          // 元素形如 "folder::<key>"
+const searchTerm = {folder:'', app:'', url:''};
+let launchFilter = '';               // v5：启动 Tab 大输入框同时作为搜索过滤
+const collapsedGroups = {};          // "folder::<group>" -> true
+let curDragType=null;                // 拖拽进行中类型（仅同类型可放置）
+let curDragId=null;                   // 拖拽中卡片 id（屏蔽拖到自身显示插入线）
+let drawerMode='folder';             // 'folder' | 'launch'
+let drawerItem=null;                 // launch 模式下当前展示的 app/url 项
+
+function typeOf(type, item){ return type==='folder'?item.path:(type==='app'?item.target:item.target); }
+function keyOf(type, item){ return typeOf(type, item); }
+function selId(type, key){ return type+'::'+key; }
+function splitId(id){ const i=id.indexOf('::'); return [id.slice(0,i), id.slice(i+2)]; }
+
+// ===== Mock 数据（替代后端 entries.json）=====
+const TABS=[
+  {id:'folder', label:'文件夹', icon:'folder'},
+  {id:'launch', label:'启动', icon:'launch'},
+  {id:'todo',   label:'待办', icon:'todo'}
+];
+const DB = {
+  folder:[
+    {name:'项目资料', path:'F:\\obsidianTemp\\maopao\\raw\\项目资料', count:24, group:'工作', link:'file:///F:/obsidianTemp/maopao/raw/项目资料'},
+    {name:'素材库', path:'F:\\mediaTemp\\素材库', count:128, group:'工作', link:'file:///F:/mediaTemp/素材库'},
+    {name:'分镜课', path:'F:\\obsidianTemp\\maopao\\raw\\source\\srt\\老白分镜课', count:12, group:'课程', link:'file:///F:/obsidianTemp/maopao/raw/source/srt/老白分镜课'},
+    {name:'Obsidian 库', path:'F:\\obsidianTemp\\workhub', count:340, group:'', link:'file:///F:/obsidianTemp/workhub'},
+    {name:'下载', path:'D:\\Downloads', count:56, group:'', link:'file:///D:/Downloads'}
+  ],
+  app:[
+    {name:'mpv 播放器', target:'F:\\player\\mpv.exe', group:'播放器', note:'本地视频播放器，替代 PotPlayer 做镜头-机位拆解', added:'2026-05-12'},
+    {name:'PureRef', target:'D:\\PureRef\\PureRef.exe', group:'绘画', note:'参考图板，分镜课常用', added:'2026-03-08'},
+    {name:'Chrome', target:'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', group:'浏览器', note:'日常浏览器', added:'2025-11-20'},
+    {name:'Blender', target:'C:\\Program Files\\Blender\\blender.exe', group:'3D', note:'3D 与动画练习', added:'2026-01-15'},
+    {name:'OBS', target:'C:\\Program Files\\obs-studio\\bin\\64bit\\obs64.exe', group:'录制', note:'录屏直播', added:'2026-02-28'}
+  ],
+  url:[
+    {name:'Obsidian 论坛', target:'https://forum.obsidian.md', group:'社区', note:'Obsidian 官方社区，查插件与技巧', added:'2025-09-10'},
+    {name:'Bilibili', target:'https://bilibili.com', group:'视频', note:'B 站，动画/分镜/直播训练营素材来源', added:'2025-08-01'},
+    {name:'WorkBuddy 文档', target:'https://www.workbuddy.cn/docs', group:'工作', note:'WorkBuddy 官方文档', added:'2026-04-18'},
+    {name:'GitHub', target:'https://github.com', group:'开发', note:'代码仓库与一手来源验证', added:'2025-10-05'}
+  ],
+  todo:[
+    {id:'t1', title:'整理老白分镜课笔记', done:false},
+    {id:'t2', title:'导出 Behance 下载到 Eagle', done:false},
+    {id:'t3', title:'写每日 AI 对话沉淀', done:true},
+    {id:'t4', title:'Review 蛋糕小程序进度', done:false}
+  ]
+};
+// 抽屉目录树（key = 文件夹绝对路径 —— 与 folder 入口 path 一致）
+const DRAWER_TREE = {
+  'F:\\obsidianTemp\\maopao\\raw\\项目资料':{
+    name:'项目资料',
+    files:[
+      {name:'分镜', is_dir:true, mtime:'2026-08-10', path:'F:\\obsidianTemp\\maopao\\raw\\项目资料\\分镜', link:'file:///F:/obsidianTemp/maopao/raw/项目资料/分镜'},
+      {name:'素材', is_dir:true, mtime:'2026-08-12', path:'F:\\obsidianTemp\\maopao\\raw\\项目资料\\素材', link:'file:///F:/obsidianTemp/maopao/raw/项目资料/素材'},
+      {name:'大纲.md', is_dir:false, mtime:'2026-08-15', link:'file:///F:/obsidianTemp/maopao/raw/项目资料/大纲.md'},
+      {name:'参考图.png', is_dir:false, mtime:'2026-08-09', link:'file:///F:/obsidianTemp/maopao/raw/项目资料/参考图.png'}
+    ]
+  },
+  'F:\\obsidianTemp\\maopao\\raw\\项目资料\\分镜':{
+    name:'分镜',
+    files:[
+      {name:'镜头01', is_dir:true, mtime:'2026-08-10', path:'F:\\obsidianTemp\\maopao\\raw\\项目资料\\分镜\\镜头01', link:'file:///F:/obsidianTemp/maopao/raw/项目资料/分镜/镜头01'},
+      {name:'分镜脚本.md', is_dir:false, mtime:'2026-08-14', link:'file:///F:/obsidianTemp/maopao/raw/项目资料/分镜/分镜脚本.md'}
+    ]
+  }
+};
+
+// ===== Mock API（替代 fetch 后端）=====
+async function api(path, opts){
+  await new Promise(r=>setTimeout(r,80));   // 模拟轻微网络延迟，loading 可见
+  const body = opts && opts.body ? JSON.parse(opts.body) : {};
+  if(path === '/api/manifest') return TABS;
+  if(path === '/api/folder/list') return {entries: DB.folder};
+  if(path === '/api/app/list')    return {entries: DB.app};
+  if(path === '/api/url/list')     return {entries: DB.url};
+  if(path === '/api/todo')         return {items: DB.todo};
+  // 抽屉
+  if(path.startsWith('/api/folder/drawer')){
+    const q = path.split('?')[1] || '';
+    const p = new URLSearchParams(q).get('path') || '';
+    const node = DRAWER_TREE[p] || {name: (p.split(/[\\/]/).pop()||'文件夹'), files: []};
+    return {name: node.name, files: node.files};
+  }
+  // 打开类（不真打开，仅模拟成功）
+  if(path === '/api/open' || path === '/api/app/launch' || path === '/api/url/open'){
+    return {ok:true};
+  }
+  // 待办
+  if(path === '/api/todo/add'){ const it={id:'t'+Date.now(), title:body.title, done:false}; DB.todo.push(it); return {item:it}; }
+  if(path === '/api/todo/update'){ const it=DB.todo.find(x=>x.id===body.id); if(it) it.done=body.done; return {ok:true}; }
+  if(path === '/api/todo/delete'){ DB.todo=DB.todo.filter(x=>x.id!==body.id); return {ok:true}; }
+  if(path === '/api/todo/reorder'){ const map={}; DB.todo.forEach(x=>map[x.id]=x); DB.todo=body.order.map(id=>map[id]).filter(Boolean); return {ok:true}; }
+  // 重命名分组
+  if(path.includes('/rename-group')){
+    const t = path.split('/')[2];
+    DB[t].forEach(it=>{ if((it.group||'')===body.old) it.group=body.new; });
+    return {ok:true};
+  }
+  // 更新入口
+  if(path.includes('/update')){
+    const t = path.split('/')[2];
+    const list = DB[t];
+    const idx = list.findIndex(it=>keyOf(t,it)===body.oldKey);
+    if(idx>=0){
+      if(t==='folder') list[idx]={name:body.name, path:body.path, count:list[idx].count, group:body.group||'', link:'file:///'+body.path.replace(/\\/g,'/')};
+      else list[idx]={name:body.name, target:body.target, group:body.group||''};
+    }
+    return {ok:true};
+  }
+  // 添加入口
+  if(path.includes('/add')){
+    const t = path.split('/')[2];
+    if(t==='folder') DB.folder.push({name:body.name, path:body.path, count:0, group:body.group||'', link:'file:///'+body.path.replace(/\\/g,'/')});
+    else DB[t].push({name:body.name, target:body.target, group:body.group||''});
+    return {ok:true};
+  }
+  // 删除入口（单条 / 批量）
+  if(path.includes('/delete')){
+    const t = path.split('/')[2];
+    if(body.keys) DB[t]=DB[t].filter(it=>!body.keys.includes(keyOf(t,it)));
+    else { const key=body.path||body.target; DB[t]=DB[t].filter(it=>keyOf(t,it)!==key); }
+    return {ok:true};
+  }
+  return {ok:true};
+}
+
+async function refreshAll(){
+  const main=document.getElementById('main'); main.classList.add('init-loading');
+  try{
+    const m = await api('/api/manifest'); renderNav(m);
+    const f = await api('/api/folder/list'); FOLDER = f.entries||[];
+    const a = await api('/api/app/list'); APP = a.entries||[];
+    const u = await api('/api/url/list'); URL = u.entries||[];
+    const t = await api('/api/todo'); TODO = t.items||[];
+  }catch(e){ console.warn('load failed', e); }
+  renderFolder(); renderLaunch(); renderTodo();
+  main.classList.remove('init-loading');
+  if(FOLDER[0] && !document.getElementById('drawer').classList.contains('open')){ openDrawer(FOLDER[0].path, '项目资料'); }
+}
+
+// ===== 导航 =====
+function renderNav(tabs){
+  const nav=document.getElementById('nav'); nav.innerHTML='';
+  tabs.forEach(t=>{
+    const b=document.createElement('button');
+    b.className='nav-item'+(t.id===CUR?' active':'');
+    b.dataset.tab=t.id;
+    b.innerHTML=ICON[ICON_NAME[t.icon]||'folder']+'<span>'+esc(t.label)+'</span>';
+    b.onclick=()=>switchTab(t.id);
+    nav.appendChild(b);
+  });
+}
+function switchTab(id){
+  CUR=id;
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active', n.dataset.tab===id));
+  ['folder','launch','todo'].forEach(t=>{
+    document.getElementById('tab-'+t).classList.toggle('hidden', t!==id);
+  });
+  closeDrawer(); // 切换 Tab 自动关抽屉
+}
+
+// ===== 打开逻辑 =====
+function fileUriToPath(uri){
+  if(!uri.startsWith('file:')) return '';
+  let p=uri.replace(/^file:\/{2,3}/,'');
+  try{ p=decodeURIComponent(p); }catch(e){}
+  if(/^\/[A-Za-z]:/.test(p)) p=p.slice(1);
+  return p.replace(/\//g,'\\');
+}
+async function openLink(link){
+  if(!link) return;
+  if(link.startsWith('obsidian:')){ window.open(link,'_blank','noopener'); return; }
+  if(link.startsWith('file:')){
+    const p=fileUriToPath(link);
+    if(!p){ alert('无法解析路径'); return; }
+    try{ await api('/api/open',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:p})}); }
+    catch(e){ alert('打开失败：'+e.message); }
+  }
+}
+async function launchApp(target){
+  try{ await api('/api/app/launch',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({target})}); }
+  catch(e){ alert('启动失败：'+e.message); }
+}
+async function openUrl(target){
+  try{ await api('/api/url/open',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({target})}); }
+  catch(e){ alert('打开失败：'+e.message); }
+}
+// 卡片箭头：仅在文件夹卡片出现，用资源管理器打开该文件夹
+function openEntry(type, item){
+  if(type!=='folder') return;
+  const link = 'file:///' + (item.path||'').replace(/\\/g,'/');
+  openLink(link, item.name);
+}
+
+// ===== 卡片加载态封装 =====
+// 目的：点击命令下发后立刻给出可见反馈（转圈+置灰），并阻止重复点击。
+// 后端用 subprocess.Popen 火速返回，真实窗口由系统异步弹出，前端观测不到，
+// 故保留一段最短可见期覆盖"命令已发送"的感知窗口，并封顶 3s 防服务端异常卡死。
+async function withCardLoading(card, action){
+  if(!card || card.classList.contains('loading')) return;   // 已在加载 → 直接忽略（防抖）
+  card.classList.add('loading');
+  const done = (async()=>{ try{ await action(); }catch(e){ /* 失败提示由 action 内 alert */ } })();
+  await Promise.race([
+    done.then(()=>new Promise(r=>setTimeout(r,800))),        // 命令完成后再至少展示 800ms
+    new Promise(r=>setTimeout(r,3000))                       // 总时长封顶 3s
+  ]);
+  card.classList.remove('loading');
+}
+
+// ===== 卡片构建（共用：常用 + 全部）=====
+function cardMeta(type, item){
+  if(type==='folder') return item.count+' 项';
+  return item.group || '\u00A0';          // app/url 显示分组，无分组时占一行保持高度
+}
+function buildCard(type, item){
+  const key = keyOf(type, item);
+  const fav = isFav(type, key);
+  const card = document.createElement('div');
+  card.className = 'card'+(type!=='folder'?' sm':'')+(fav?' hot':'')+(selMode && selected.has(selId(type,key))?' selected':'');
+  card.dataset.type = type;
+  card.dataset.key = key;
+  card.draggable = !selMode;
+  const meta = cardMeta(type, item);
+  const typeLabel = {folder:'文件夹', app:'软件', url:'网址'}[type];
+  // 底部右下三图标：编辑 / 打开(文件夹)或详情(启动项) / 删除
+  const openBtn = type==='folder' ? '<span class="card-open" data-act="open" title="打开文件夹">'+ICON.arrow+'</span>' : '';
+  const infoBtn = type!=='folder' ? '<span class="card-info" data-act="info" title="查看详情（路径/注释/添加日期）">'+ICON.external+'</span>' : '';
+  card.innerHTML =
+    '<span class="star '+(fav?'on':'')+'" data-act="star">'+(fav?ICON.star:ICON.starO)+'</span>'+
+    '<div class="c-name">'+esc(item.name)+'</div>'+
+    '<div class="c-meta">'+esc(meta)+'</div>'+
+    '<div class="card-actions">'+
+      '<span class="ca-type">'+typeLabel+'</span>'+
+      '<span class="ca-btns">'+
+        '<span class="card-edit" data-act="edit" title="编辑入口">'+ICON.pencil+'</span>'+
+        openBtn+
+        infoBtn+
+        '<span class="card-del" data-act="del" title="删除入口">'+ICON.x+'</span>'+
+      '</span>'+
+    '</div>'+
+    '<span class="card-spinner"></span>';
+  card.querySelector('[data-act="star"]').onclick=(ev)=>{ ev.stopPropagation(); toggleFav(type,key); refreshAll(); };
+  card.querySelector('[data-act="edit"]').onclick=(ev)=>{ ev.stopPropagation(); openEdit(type,item); };
+  const ob=card.querySelector('[data-act="open"]');
+  if(ob) ob.onclick=(ev)=>{ ev.stopPropagation(); withCardLoading(card, ()=>openEntry(type,item)); };
+  const ib=card.querySelector('[data-act="info"]');
+  if(ib) ib.onclick=(ev)=>{ ev.stopPropagation(); openLaunchDrawer(type, item); }; // v6：详情按钮才出抽屉
+  card.querySelector('[data-act="del"]').onclick=(ev)=>{ ev.stopPropagation(); delOne(type,key,item.name); };
+  card.onclick=(ev)=>{
+    if(selMode){ ev.stopPropagation(); toggleSelect(type,key); return; }
+    if(type==='folder'){ openDrawer(item.path); }   // 抽屉导航有滑入反馈，不加 loading
+    else if(type==='app'){ withCardLoading(card, ()=>launchApp(item.target)); }   // v6：主点击恢复一步启动
+    else if(type==='url'){ withCardLoading(card, ()=>openUrl(item.target)); }      // v6：主点击恢复一步打开
+  };
+  card.addEventListener('dragstart',ev=>{ curDragType=type; curDragId=selId(type,key); ev.dataTransfer.setData('text/plain', curDragId); });
+  card.addEventListener('dragend',()=>{ curDragType=null; curDragId=null; });
+  // 拖拽插入线（方案 A）：拖到本卡片上时，按鼠标在上/下半区显示顶/底蓝线
+  card.addEventListener('dragover',ev=>{
+    if(curDragType!==type || curDragId===selId(type,key)) return;
+    ev.preventDefault(); ev.stopPropagation();
+    const before = ev.offsetY < card.offsetHeight/2;
+    card.classList.toggle('drop-before', before);
+    card.classList.toggle('drop-after', !before);
+  });
+  card.addEventListener('dragleave',()=>{ card.classList.remove('drop-before','drop-after'); });
+  card.addEventListener('drop',ev=>{
+    if(curDragType!==type) return;
+    ev.preventDefault(); ev.stopPropagation();
+    card.classList.remove('drop-before','drop-after');
+    onDropGroup(type, ev.dataTransfer.getData('text/plain'), item.group||'未分组');
+  });
+  return card;
+}
+function renderSimpleCards(containerId, list, type){
+  const c=document.getElementById(containerId); c.innerHTML='';
+  list.forEach(item=>c.appendChild(buildCard(type,item)));
+}
+
+// ===== 分组渲染（全部入口/软件/网址）=====
+function renderGrouped(type, list, containerId, term){
+  const c=document.getElementById(containerId); c.innerHTML='';
+  term=(term||'').toLowerCase();
+  const groups={};
+  list.forEach(item=>{ const g=(item.group||'').trim(); (groups[g]=groups[g]||[]).push(item); });
+  const names=Object.keys(groups);
+  names.sort((a,b)=>{ const ea=a==='', eb=b===''; if(ea!==eb) return ea?1:-1; return a.localeCompare(b,'zh'); });
+  names.forEach(g=>{
+    const items=groups[g];
+    const visible = term ? items.filter(it=>it.name.toLowerCase().includes(term)) : items;
+    if(term && visible.length===0) return;            // 搜索时隐藏空组
+    const dispName = g==='' ? '未分组' : g;
+    const gid = type+'::'+g;
+    const group=document.createElement('div'); group.className='group';
+    const head=document.createElement('div'); head.className='group-head';
+    head.innerHTML =
+      '<span class="caret'+(collapsedGroups[gid]?' collapsed':'')+'">'+ICON.caret+'</span>'+
+      '<span class="g-name">'+esc(dispName)+'</span>'+
+      '<span class="g-count">'+(term?visible.length:items.length)+'</span>';
+    if(selMode){
+      const sel=document.createElement('button'); sel.className='g-select'; sel.textContent='全选';
+      sel.onclick=(ev)=>{ ev.stopPropagation(); visible.forEach(it=>selected.add(selId(type,keyOf(type,it)))); rerenderType(type); updateBatchCount(); };
+      head.appendChild(sel);
+    } else {
+      const rn=document.createElement('button'); rn.className='g-rename'; rn.title='重命名分组'; rn.innerHTML=ICON.pencil;
+      rn.onclick=(ev)=>{ ev.stopPropagation(); openGroupEdit(type, g); };
+      head.appendChild(rn);
+    }
+    head.onclick=()=>{ collapsedGroups[gid]=!collapsedGroups[gid]; rerenderType(type); };
+    group.appendChild(head);
+
+    const body=document.createElement('div'); body.className='group-body'+(collapsedGroups[gid]?' hidden':'');
+    const grid=document.createElement('div'); grid.className='grid';
+    visible.forEach(item=>grid.appendChild(buildCard(type,item)));
+    body.appendChild(grid);
+    body.addEventListener('dragover',ev=>{ if(curDragType===type) ev.preventDefault(); });
+    body.addEventListener('drop',ev=>{ if(curDragType!==type) return; ev.preventDefault(); onDropGroup(type, ev.dataTransfer.getData('text/plain'), g); });
+    group.appendChild(body);
+    c.appendChild(group);
+  });
+  // 空状态：搜索无结果时给一句指引（DESIGN §440 / qiaomu 状态完整）
+  if(names.length===0 && term){
+    c.innerHTML='<div class="empty-hint left">没有匹配「'+esc(term)+'」的入口</div>';
+  }
+}
+
+// ===== 文件夹 Tab =====
+function renderFolder(){
+  const hero=FOLDER[0];
+  const heroEl=document.getElementById('hero');
+  if(hero){
+    heroEl.innerHTML =
+      '<div class="eyebrow">继续上次</div>'+
+      '<div class="hero-title">'+esc(hero.name)+'</div>'+
+      '<div class="hero-meta">'+hero.count+' 项 · 最近修改</div>'+
+      '<div class="hero-path">'+esc(hero.path)+'</div>'+
+      '<button class="ghost-btn" id="hero-open">打开 →</button>';
+    document.getElementById('hero-open').onclick=()=>openLink(hero.link, hero.name);
+  } else { heroEl.innerHTML=''; }
+
+  const fav=FOLDER.filter(e=>isFav('folder',e.path));
+  const all=FOLDER.filter(e=>!isFav('folder',e.path));
+  renderSimpleCards('folder-fav', fav, 'folder');
+  renderGrouped('folder', all, 'folder-groups', searchTerm.folder);
+}
+
+// ===== 启动 Tab =====
+function renderLaunch(){
+  const term = launchFilter.toLowerCase();
+  const nameMatch = it => it.name.toLowerCase().includes(term);
+  // 常用：软件 + 网址 混合成一个 grid，受大输入框过滤
+  const fav=[];
+  APP.filter(e=>isFav('app',e.target) && nameMatch(e)).forEach(e=>fav.push({type:'app',item:e}));
+  URL.filter(e=>isFav('url',e.target) && nameMatch(e)).forEach(e=>fav.push({type:'url',item:e}));
+  renderSimpleCardsMixed('launch-fav', fav);
+  if(term && fav.length===0){
+    document.getElementById('launch-fav').innerHTML='<div class="empty-hint">没有匹配「'+esc(term)+'」的入口</div>';
+  }
+  // 全部：仍按类型分两个折叠区，受大输入框过滤
+  const aall=APP.filter(e=>!isFav('app',e.target) && nameMatch(e));
+  const uall=URL.filter(e=>!isFav('url',e.target) && nameMatch(e));
+  renderGrouped('app', aall, 'app-groups', launchFilter);
+  renderGrouped('url', uall, 'url-groups', launchFilter);
+}
+function renderSimpleCardsMixed(containerId, items){
+  const c=document.getElementById(containerId); c.innerHTML='';
+  items.forEach(({type,item})=>c.appendChild(buildCard(type,item)));
+}
+
+function rerenderType(type){ if(type==='folder') renderFolder(); else renderLaunch(); }
+
+// ===== 添加 / 编辑 入口弹窗 =====
+function applyTypeUI(type){
+  document.getElementById('edit-title').textContent = type==='folder'?'添加入口':(type==='app'?'添加软件':'添加网址');
+  const isFolder=type==='folder';
+  document.getElementById('edit-field2-label').textContent=isFolder?'文件夹路径':(type==='app'?'启动路径（exe/lnk）':'网址（http/https）');
+  document.getElementById('edit-field2').placeholder=isFolder?'F:\\obsidianTemp\\maopao\\raw\\xxx':(type==='app'?'F:\\player\\mpv.exe':'https://example.com');
+}
+function openAdd(type){
+  const m=document.getElementById('edit-modal');
+  m.dataset.mode='add'; m.dataset.type=type; m.dataset.oldKey='';
+  applyTypeUI(type);
+  // 启动 Tab 共用 ＋：弹窗内用类型段选 软件/网址；文件夹添加不显示段
+  const seg=document.getElementById('edit-type-seg');
+  if(type==='app'||type==='url'){
+    seg.classList.remove('hidden');
+    seg.querySelectorAll('button').forEach(b=>b.classList.toggle('active', b.dataset.t===type));
+  } else {
+    seg.classList.add('hidden');
+  }
+  document.getElementById('edit-name').value='';
+  document.getElementById('edit-field2').value='';
+  document.getElementById('edit-group').value='';
+  document.getElementById('edit-err').textContent='';
+  m.classList.add('open');
+  document.getElementById('edit-name').focus();
+}
+function openEdit(type, item){
+  const m=document.getElementById('edit-modal');
+  m.dataset.mode='edit'; m.dataset.type=type;
+  m.dataset.oldKey = keyOf(type, item);
+  document.getElementById('edit-type-seg').classList.add('hidden');   // 编辑已有项，类型固定
+  document.getElementById('edit-title').textContent='编辑入口';
+  const isFolder=type==='folder';
+  document.getElementById('edit-field2-label').textContent=isFolder?'文件夹路径':(type==='app'?'启动路径（exe/lnk）':'网址（http/https）');
+  document.getElementById('edit-field2').placeholder=isFolder?'F:\\obsidianTemp\\maopao\\raw\\xxx':(type==='app'?'F:\\player\\mpv.exe':'https://example.com');
+  document.getElementById('edit-name').value=item.name||'';
+  document.getElementById('edit-field2').value=keyOf(type,item);
+  document.getElementById('edit-group').value=item.group||'';
+  document.getElementById('edit-err').textContent='';
+  m.classList.add('open');
+  document.getElementById('edit-name').focus();
+}
+function closeEditModal(){ document.getElementById('edit-modal').classList.remove('open'); }
+async function submitEdit(){
+  const m=document.getElementById('edit-modal');
+  const mode=m.dataset.mode, type=m.dataset.type;
+  const name=document.getElementById('edit-name').value.trim();
+  const field2=document.getElementById('edit-field2').value.trim();
+  const group=document.getElementById('edit-group').value.trim();
+  const errEl=document.getElementById('edit-err');
+  if(!name){ errEl.textContent='名称必填'; return; }
+  if(!field2){ errEl.textContent=(type==='folder'?'文件夹路径':(type==='app'?'软件路径':'网址'))+'必填'; return; }
+  const payload = type==='folder' ? {name, path:field2, group} : {name, target:field2, group};
+  try{
+    if(mode==='edit'){
+      payload.oldKey = m.dataset.oldKey;
+      await api('/api/'+type+'/update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    } else {
+      await api('/api/'+type+'/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    }
+    closeEditModal();
+    await refreshAll();
+  }catch(e){ errEl.textContent=(mode==='edit'?'保存失败：':'添加失败：')+e.message; }
+}
+
+// ===== 编辑分组弹窗 =====
+function openGroupEdit(type, old){
+  const m=document.getElementById('group-edit-modal');
+  m.dataset.type=type; m.dataset.old=old;
+  document.getElementById('group-name').value=old;
+  document.getElementById('group-err').textContent='';
+  m.classList.add('open');
+  document.getElementById('group-name').focus();
+}
+function closeGroupModal(){ document.getElementById('group-edit-modal').classList.remove('open'); }
+async function submitGroupEdit(){
+  const m=document.getElementById('group-edit-modal');
+  const type=m.dataset.type, old=(m.dataset.old||'').trim(), neu=document.getElementById('group-name').value.trim();
+  if(neu===old){ closeGroupModal(); return; }
+  try{
+    await api('/api/'+type+'/rename-group',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({old, new:neu})});
+    closeGroupModal();
+    await refreshAll();
+  }catch(e){ document.getElementById('group-err').textContent='重命名失败：'+e.message; }
+}
+
+// ===== 删除（单条）=====
+async function delOne(type, key, name){
+  if(!confirm('确定删除入口「'+(name||'')+'」？该操作会写入 entries.json')) return;
+  try{
+    await api('/api/'+type+'/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(type==='folder'?{path:key}:{target:key})});
+    FAV=FAV.filter(f=>!(f.type===type && f.key===key)); saveFav();
+    selected.delete(selId(type,key));
+    await refreshAll();
+    updateBatchCount();
+  }catch(e){ alert('删除失败：'+e.message); }
+}
+
+// ===== 选择模式 + 批量 =====
+function toggleSelMode(){
+  selMode=!selMode;
+  if(!selMode) selected.clear();
+  ['folder-manage','launch-manage'].forEach(id=>{ const b=document.getElementById(id); if(b) b.classList.toggle('active',selMode); });
+  document.getElementById('batch-bar').classList.toggle('hidden', !selMode);
+  updateBatchCount();
+  renderFolder(); renderLaunch();
+}
+function toggleSelect(type, key){
+  const id=selId(type,key);
+  if(selected.has(id)) selected.delete(id); else selected.add(id);
+  rerenderType(type);
+  updateBatchCount();
+}
+function updateBatchCount(){ document.getElementById('batch-count').textContent='已选 '+selected.size+' 项'; }
+function batchSelectAll(){
+  ['folder','app','url'].forEach(type=>{
+    const list = type==='folder'?FOLDER:(type==='app'?APP:URL);
+    const term = type==='folder' ? (searchTerm[type]||'').toLowerCase() : launchFilter.toLowerCase();
+    const vis = term ? list.filter(it=>it.name.toLowerCase().includes(term)) : list;
+    vis.forEach(it=>selected.add(selId(type,keyOf(type,it))));
+  });
+  renderFolder(); renderLaunch(); updateBatchCount();
+}
+async function batchDelete(){
+  if(selected.size===0) return;
+  if(!confirm('确定删除选中的 '+selected.size+' 个入口？')) return;
+  const byType={};
+  selected.forEach(id=>{ const [t,k]=splitId(id); (byType[t]=byType[t]||[]).push(k); });
+  try{
+    for(const t in byType){
+      await api('/api/'+t+'/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({keys:byType[t]})});
+    }
+    selected.forEach(id=>{ const [t,k]=splitId(id); FAV=FAV.filter(f=>!(f.type===t&&f.key===k)); });
+    saveFav();
+    selected.clear();
+    document.getElementById('batch-bar').classList.add('hidden');
+    ['folder-manage','launch-manage'].forEach(id=>{ const b=document.getElementById(id); if(b) b.classList.remove('active'); });
+    selMode=false;
+    await refreshAll();
+  }catch(e){ alert('批量删除失败：'+e.message); }
+}
+
+// ===== 拖拽改分组 =====
+async function onDropGroup(type, id, newGroup){
+  if(!id) return;
+  const [t, key] = splitId(id);
+  if(t!==type) return;                       // 仅同类型
+  const list = type==='folder'?FOLDER:(type==='app'?APP:URL);
+  const item = list.find(it=>keyOf(type,it)===key);
+  if(!item) return;
+  if((item.group||'').trim()===newGroup) return;
+  try{
+    const payload = type==='folder' ? {oldKey:key, name:item.name, path:key, group:newGroup}
+                                       : {oldKey:key, name:item.name, target:key, group:newGroup};
+    await api('/api/'+type+'/update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    await refreshAll();
+  }catch(e){ alert('移动失败：'+e.message); }
+}
+
+// ===== 启动输入框（v5：搜索 + 启动 两用）=====
+document.getElementById('launch-input').addEventListener('input', ev=>{
+  launchFilter = ev.target.value;
+  renderLaunch();
+});
+document.getElementById('launch-input').addEventListener('keydown', async ev=>{
+  if(ev.key!=='Enter') return;
+  const v=ev.target.value.trim(); if(!v) return;
+  const hits=[...APP, ...URL].filter(e=>e.name.toLowerCase()===v.toLowerCase());
+  const hit=hits[0];
+  if(hit){ if(APP.includes(hit)) launchApp(hit.target); else openUrl(hit.target); }
+  else { alert('未找到匹配项：'+v); }
+  ev.target.value=''; launchFilter=''; renderLaunch();
+});
+
+// ===== 工具栏绑定 =====
+['folder-add','launch-add'].forEach(id=>{ document.getElementById(id).innerHTML=ICON.plus; });
+document.getElementById('folder-add').onclick=()=>openAdd('folder');
+document.getElementById('launch-add').onclick=()=>openAdd('app');   // 启动 Tab 共用添加：弹窗内选 软件/网址
+['folder-manage','launch-manage'].forEach(id=>{ const b=document.getElementById(id); if(b) b.onclick=toggleSelMode; });
+// 添加弹窗：类型段切换（共用 ＋ 时选 软件/网址）
+document.getElementById('edit-type-seg').querySelectorAll('button').forEach(b=>{
+  b.onclick=()=>{
+    const t=b.dataset.t;
+    document.getElementById('edit-modal').dataset.type=t;
+    document.getElementById('edit-type-seg').querySelectorAll('button').forEach(x=>x.classList.toggle('active', x===b));
+    applyTypeUI(t);
+  };
+});
+
+// ===== 整段折叠（全部入口 / 全部软件 / 全部网址，工具栏常驻不随收起）=====
+['folder','app','url'].forEach(t=>{
+  const btn=document.getElementById(t+'-collapse');
+  const sec=document.getElementById(t+'-groups');
+  if(!btn||!sec) return;
+  btn.onclick=()=>{
+    const nowHidden=sec.classList.toggle('hidden');
+    btn.textContent=(nowHidden?'':'收起')+(t==='folder'?'全部入口':(t==='app'?'全部软件':'全部网址'))+' →';
+  };
+});
+
+function bindSearch(inputId, type){
+  document.getElementById(inputId).addEventListener('input', ev=>{ searchTerm[type]=ev.target.value; rerenderType(type); });
+}
+bindSearch('entrySearch','folder');
+// v5：启动 Tab 大输入框 #launch-input 已兼任搜索过滤，此处不再绑定小搜索栏
+
+// 弹窗事件
+document.getElementById('edit-cancel').onclick=closeEditModal;
+document.getElementById('edit-ok').onclick=submitEdit;
+document.getElementById('edit-modal').addEventListener('click',ev=>{ if(ev.target.id==='edit-modal') closeEditModal(); });
+document.getElementById('group-cancel').onclick=closeGroupModal;
+document.getElementById('group-ok').onclick=submitGroupEdit;
+document.getElementById('group-edit-modal').addEventListener('click',ev=>{ if(ev.target.id==='group-edit-modal') closeGroupModal(); });
+document.addEventListener('keydown',ev=>{ if(ev.key==='Escape'){ closeEditModal(); closeGroupModal(); } });
+
+// 批量条
+document.getElementById('batch-all').onclick=batchSelectAll;
+document.getElementById('batch-cancel').onclick=toggleSelMode;
+document.getElementById('batch-del').onclick=batchDelete;
+
+// ===== 待办 Tab =====
+let dragId=null;
+function renderTodo(){
+  const list=document.getElementById('todo-list'); list.innerHTML='';
+  TODO.forEach(it=>{
+    const row=document.createElement('div');
+    row.className='todo-item'+(it.done?' done':'');
+    row.draggable=true; row.dataset.id=it.id;
+    row.innerHTML =
+      '<span class="drag" title="拖拽排序">⋮⋮</span>'+
+      '<span class="check" data-check>'+(ICON.check)+'</span>'+
+      '<span class="t-text" data-text>'+esc(it.title)+'</span>'+
+      '<span class="t-del" data-del>'+(ICON.x)+'</span>';
+    row.querySelector('[data-check]').onclick=()=>toggleTodo(it.id);
+    row.querySelector('[data-text]').onclick=()=>toggleTodo(it.id);
+    row.querySelector('[data-del]').onclick=()=>delTodo(it.id);
+    row.addEventListener('dragstart',()=>{ dragId=it.id; row.classList.add('dragging'); });
+    row.addEventListener('dragend',()=>{ row.classList.remove('dragging'); dragId=null; });
+    row.addEventListener('dragover',ev=>ev.preventDefault());
+    row.addEventListener('drop',ev=>{ ev.preventDefault(); dropTodo(it.id); });
+    list.appendChild(row);
+  });
+  if(TODO.length===0){
+    list.innerHTML='<div class="empty-hint">还没有记录，上面那行随手写一句就好</div>';
+    document.getElementById('todo-status').textContent='';
+    return;
+  }
+  const done=TODO.filter(t=>t.done).length;
+  document.getElementById('todo-status').textContent=TODO.length+' 项待办 · '+done+' 项已完成';
+}
+async function addTodo(title){
+  try{ const j=await api('/api/todo/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title})}); TODO.push(j.item); renderTodo(); }
+  catch(e){ alert('添加失败：'+e.message); }
+}
+async function toggleTodo(id){
+  const it=TODO.find(t=>t.id===id); if(!it) return;
+  try{ await api('/api/todo/update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id, done:!it.done})}); it.done=!it.done; renderTodo(); }
+  catch(e){ alert('更新失败：'+e.message); }
+}
+async function delTodo(id){
+  try{ await api('/api/todo/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})}); TODO=TODO.filter(t=>t.id!==id); renderTodo(); }
+  catch(e){ alert('删除失败：'+e.message); }
+}
+async function dropTodo(targetId){
+  if(!dragId||dragId===targetId) return;
+  const from=TODO.findIndex(t=>t.id===dragId);
+  const to=TODO.findIndex(t=>t.id===targetId);
+  if(from<0||to<0) return;
+  const [m]=TODO.splice(from,1); TODO.splice(to,0,m);
+  try{ await api('/api/todo/reorder',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({order:TODO.map(t=>t.id)})}); }
+  catch(e){ alert('排序失败：'+e.message); }
+  renderTodo();
+}
+document.getElementById('todo-input').addEventListener('keydown',ev=>{ if(ev.key==='Enter'){ const v=ev.target.value.trim(); if(v){ addTodo(v); ev.target.value=''; } } });
+document.getElementById('quick').addEventListener('keydown',ev=>{
+  if(ev.key!=='Enter') return;
+  const v=ev.target.value.trim(); if(!v) return;
+  addTodo(v); ev.target.value='';
+  const q=ev.target; const old=q.placeholder; q.placeholder='已记 ✓'; setTimeout(()=>q.placeholder=old,1200);
+});
+
+// ===== 抽屉（项目资料 / 启动项详情）=====
+// §8 抽屉机制：A/B/C 待 PM 拍板，本期保持现有「覆盖 + .main.shifted 混合态」不改动。
+// 抽屉内导航：文件夹点击就地进入子目录（drawerStack 记录历史），文件点击才按原方式打开。
+let drawerStack=[];   // [{path,title}] 导航历史，栈顶为当前目录的父级
+
+async function drawerRender(path, title){
+  drawerMode='folder';
+  drawerItem=null;
+  document.getElementById('drawer').classList.add('open');
+  document.getElementById('main').classList.add('shifted');
+  try{
+    const d=await api('/api/folder/drawer?path='+encodeURIComponent(path));
+    document.getElementById('drawer-title').textContent=title||d.name;
+    document.getElementById('drawer-sub').textContent=d.files.length+' 项 · 最近修改';
+    // 返回标签：栈空=关闭抽屉，否则回上一级（显示父目录名）
+    document.getElementById('drawer-back-label').textContent =
+      drawerStack.length ? ('← '+drawerStack[drawerStack.length-1].title) : '← 文件夹';
+    const fl=document.getElementById('drawer-files'); fl.innerHTML='';
+    d.files.forEach(f=>{
+      const r=document.createElement('div'); r.className='file-row'+(f.is_dir?' dir':'');
+      r.innerHTML=(f.is_dir?ICON.folder:ICON.file)+'<span class="f-name">'+esc(f.name)+'</span><span class="f-time">'+esc(f.mtime)+'</span>';
+      if(f.is_dir){
+        r.onclick=()=>{ drawerStack.push({path:path, title:title||d.name}); drawerRender(f.path, f.name); };
+      }else{
+        r.onclick=()=>openLink(f.link, f.name);
+      }
+      fl.appendChild(r);
+    });
+  }catch(e){ console.warn(e); }
+}
+// 入口：打开某个文件夹（重置历史栈）
+async function openDrawer(path, titleOverride){
+  drawerStack=[];
+  await drawerRender(path, titleOverride);
+}
+
+// v5：启动 Tab 卡片详情抽屉（显示路径 / 注释 / 添加日期，并可执行启动）
+function openLaunchDrawer(type, item){
+  drawerMode='launch';
+  drawerItem={type, item};
+  document.getElementById('drawer').classList.add('open');
+  document.getElementById('main').classList.add('shifted');
+  document.getElementById('drawer-back-label').textContent='← 启动';
+  document.getElementById('drawer-title').textContent=item.name;
+  document.getElementById('drawer-sub').textContent=(type==='app'?'软件':'网址')+(item.group?' · '+item.group:'');
+  const fl=document.getElementById('drawer-files'); fl.innerHTML='';
+
+  const pathRow=document.createElement('div'); pathRow.className='hero-path'; pathRow.style.margin='0 0 20px';
+  pathRow.textContent=type==='app'?item.target:item.target;
+  fl.appendChild(pathRow);
+
+  if(item.note){
+    const label=document.createElement('div'); label.className='d-sub'; label.style.margin='16px 0 4px'; label.textContent='注释';
+    const val=document.createElement('div'); val.style.fontSize='14px'; val.style.lineHeight='1.6'; val.textContent=item.note;
+    fl.appendChild(label); fl.appendChild(val);
+  }
+
+  const dateLabel=document.createElement('div'); dateLabel.className='d-sub'; dateLabel.style.margin='16px 0 4px'; dateLabel.textContent='添加日期';
+  const dateVal=document.createElement('div'); dateVal.style.fontSize='14px'; dateVal.textContent=item.added||'-';
+  fl.appendChild(dateLabel); fl.appendChild(dateVal);
+
+  const btn=document.createElement('button'); btn.className='ghost-btn'; btn.style.marginTop='28px';
+  btn.textContent=type==='app'?'启动':'打开网址';
+  btn.onclick=()=>{ if(type==='app') launchApp(item.target); else openUrl(item.target); };
+  fl.appendChild(btn);
+}
+
+// 返回：有历史则回上一级，无则关闭抽屉；启动详情抽屉直接关闭
+function drawerBack(){
+  if(drawerMode==='launch'){ closeDrawer(); return; }
+  if(drawerStack.length){
+    const prev=drawerStack.pop();
+    drawerRender(prev.path, prev.title);
+  }else{
+    closeDrawer();
+  }
+}
+function closeDrawer(){
+  document.getElementById('drawer').classList.remove('open');
+  document.getElementById('main').classList.remove('shifted');
+  drawerMode='folder'; drawerItem=null;
+}
+document.getElementById('drawer-close').innerHTML=ICON.x;
+document.getElementById('drawer-close').onclick=closeDrawer;
+document.getElementById('drawer-back').onclick=drawerBack;
+
+// ===== 主题 =====
+document.getElementById('theme').innerHTML=ICON.sun;
+const savedTheme=localStorage.getItem('wb_theme')||'dark';
+document.body.setAttribute('data-theme',savedTheme);
+document.getElementById('theme').onclick=()=>{
+  const cur=document.body.getAttribute('data-theme');
+  const nx=cur==='dark'?'light':'dark';
+  document.body.setAttribute('data-theme',nx); localStorage.setItem('wb_theme',nx);
+};
+
+refreshAll();
+</script>
+</body>
+</html>

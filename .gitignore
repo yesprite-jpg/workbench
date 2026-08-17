@@ -16,3 +16,6 @@ Thumbs.db
 
 # WorkBuddy 项目记忆目录（非源码，不入库）
 .workbuddy/
+
+# 浏览器调试 profile（含 cookies/login/history 等敏感数据，非截图，禁止入库）
+.tmp_shots/profile*/
