@@ -673,7 +673,7 @@ function ensureCtxMenu(){
 function openCtxMenu(ev, type, item, card){
   ev.preventDefault(); ev.stopPropagation();
   const menu = ensureCtxMenu();
-  const key = selId(type, keyOf(type, item));
+  const key = keyOf(type, item);
   const items = [];
   if(type==='folder'){
     items.push({label:'打开文件夹', icon:ICON.external, act:()=>openFolderNative(item.path)});
