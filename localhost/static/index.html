@@ -49,6 +49,18 @@
     content:"";position:absolute;left:-24px;top:50%;transform:translateY(-50%);
     width:1px;height:20px;background:var(--text);
   }
+  .nav-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:44px}
+  .nav-actions{
+    position:absolute;right:0;display:flex;gap:4px;align-items:center;
+    opacity:0;transition:opacity .12s;
+  }
+  .nav-item:hover .nav-actions{opacity:1}
+  .nav-action-btn{
+    background:none;border:0;color:var(--muted);cursor:pointer;padding:2px;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .nav-action-btn:hover{color:var(--text)}
+  .nav-action-btn svg{width:14px;height:14px}
   .sidebar-bottom{margin-top:auto}
   .quick{
     border:0;border-bottom:1px solid var(--hairline);background:transparent;color:var(--text);
@@ -224,8 +236,7 @@
   .todo-item.done .check svg{opacity:1}
   .todo-item.done .t-text{text-decoration:line-through;color:var(--muted)}
   .t-text{font-size:15px;flex:1;cursor:pointer}
-  .t-del{font-size:14px;color:var(--muted);cursor:pointer;opacity:0}
-  .todo-item:hover .t-del{opacity:1}
+  .t-del{font-size:14px;color:var(--muted);cursor:pointer}
   .t-del:hover{color:var(--text)}
   .todo-status{font-size:11px;color:var(--muted);margin-top:24px}
 
@@ -468,7 +479,9 @@ const ICON = {
   caret:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 6l6 6-6 6"/></svg>',
   arrow:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
   external:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 13v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3"/></svg>',
-  info:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>'
+  info:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>',
+  export:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>',
+  import:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>'
 };
 const ICON_NAME = {folder:'folder', rocket:'rocket', 'check-square':'checkSquare', launch:'rocket', todo:'checkSquare'};
 const CAP = {folder:8, app:5, url:5};   // 收藏上限（刻意为之，勿统一）
@@ -539,8 +552,18 @@ function renderNav(tabs){
     const b=document.createElement('button');
     b.className='nav-item'+(t.id===CUR?' active':'');
     b.dataset.tab=t.id;
-    b.innerHTML=ICON[ICON_NAME[t.icon]||'folder']+'<span>'+esc(t.label)+'</span>';
-    b.onclick=()=>switchTab(t.id);
+    b.innerHTML=ICON[ICON_NAME[t.icon]||'folder']+
+      '<span class="nav-label">'+esc(t.label)+'</span>'+
+      '<span class="nav-actions">'+
+        '<button class="nav-action-btn" title="导出'+esc(t.label)+'" data-action="export">'+ICON.export+'</button>'+
+        '<button class="nav-action-btn" title="导入'+esc(t.label)+'" data-action="import">'+ICON.import+'</button>'+
+      '</span>';
+    b.onclick=(ev)=>{
+      if(ev.target.closest('.nav-action-btn')) return;
+      switchTab(t.id);
+    };
+    b.querySelector('[data-action=export]').onclick=(ev)=>{ ev.stopPropagation(); exportTab(t.id); };
+    b.querySelector('[data-action=import]').onclick=(ev)=>{ ev.stopPropagation(); importTab(t.id); };
     nav.appendChild(b);
   });
 }
@@ -551,6 +574,46 @@ function switchTab(id){
     document.getElementById('tab-'+t).classList.toggle('hidden', t!==id);
   });
   closeDrawer(); // 切换 Tab 自动关抽屉
+}
+
+// ===== Tab 导入导出 =====
+async function exportTab(tab){
+  try{
+    const data = await api('/api/export?tab='+encodeURIComponent(tab));
+    const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'workbench-'+tab+'-'+new Date().toISOString().slice(0,10)+'.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }catch(e){ alert('导出失败：'+e.message); }
+}
+function importTab(tab){
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.json,application/json';
+  input.onchange = async () => {
+    const file = input.files[0]; if(!file) return;
+    try{
+      const text = await file.text();
+      const data = JSON.parse(text);
+      const items = Array.isArray(data.items) ? data.items : (Array.isArray(data) ? data : []);
+      if(!Array.isArray(items) || items.length === 0){
+        return alert('文件中没有可导入的条目');
+      }
+      const j = await api('/api/import?tab='+encodeURIComponent(tab), {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({items})
+      });
+      await refreshAll();
+      alert('导入成功：'+(j.count||items.length)+' 项');
+    }catch(e){ alert('导入失败：'+e.message); }
+  };
+  input.click();
 }
 
 // ===== 打开逻辑 =====
