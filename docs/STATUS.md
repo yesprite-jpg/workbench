@@ -121,7 +121,7 @@
 | T38 | 优化阶段2 folder tab 常用入口与全部入口间去 divider（qiaomu-v7） | 无（原型迭代） | ✅ 完成 | [T38-优化阶段2folder常用入口与全部入口间去dividerqiaomu-v7](status/T38-优化阶段2folder常用入口与全部入口间去dividerqiaomu-v7.md) |
 | T39 | 优化阶段2 分组线去除，用分组标题 + 留白做分隔（qiaomu-v8：删 .group border-top / 分组间 40px 留白 / 标题 15px·600 锚点） | 无（原型迭代） | ✅ 完成 | [T39-优化阶段2分组线去除用分组标题做分隔qiaomu-v8](status/T39-优化阶段2分组线去除用分组标题做分隔qiaomu-v8.md) |
 | T40 | 优化阶段2 qiaomu-v8 PM 交付与验收清单（提示词+规格+功能向改动+DESIGN 偏离+验收清单） | 无（文档交付物） | ✅ 完成 | [T40-优化阶段2qiaomu-v8-PM交付与验收清单文档](status/T40-优化阶段2qiaomu-v8-PM交付与验收清单文档.md) |
-| T44 | 按 Tab 导入导出数据（回滚到 T43 后重新实现；修复旧 T44 folder 类型识别冲突） | <提交后补> | ✅ 完成（临时副本 6 项断言全过） | [T44-按Tab导入导出数据](status/T44-按Tab导入导出数据.md) |
+| T44 | 按 Tab 导入导出数据（回滚到 T43 后重新实现；修复旧 T44 folder 类型识别冲突） | 76fc49e | ✅ 完成（临时副本 6 项断言全过） | [T44-按Tab导入导出数据](status/T44-按Tab导入导出数据.md) |
 
 ---
 
