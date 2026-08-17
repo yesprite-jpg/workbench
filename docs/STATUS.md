@@ -126,6 +126,7 @@
 | T44 | 按 Tab 导入导出数据（回滚到 T43 后重新实现；修复旧 T44 folder 类型识别冲突） | 76fc49e | ✅ 完成（临时副本 6 项断言全过） | [T44-按Tab导入导出数据](status/T44-按Tab导入导出数据.md) |
 | T47 | 前端右键单条删除 key 前缀 bug 修复（`selId` 误传导致 key 带 `type::` 前缀） | 84682be | ✅ 完成（curl folder/app 删除均 ok） | [T47-前端删除key前缀bug修复](status/T47-前端删除key前缀bug修复.md) |
 | T48 | 待办删除按钮常驻 + 每个 Tab 旁 hover 导入导出按钮 | d302e1b | ✅ 完成（curl 导出/导入正常；node --check + py_compile 通过） | [T48-待办删除按钮与Tab导入导出按钮](status/T48-待办删除按钮与Tab导入导出按钮.md) |
+| T49 | T48 之后回归测试（browser-skill 真机 + curl，确认旧功能未崩） | 无（验证） | ✅ 完成（Tab切换/添加删除 folder·app·url/待办删除/导出导入 全过；运行数据还原） | — |
 
 ---
 
