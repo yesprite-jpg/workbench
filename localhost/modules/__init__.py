@@ -19,13 +19,19 @@ def get_routes():
 
 
 def get_tabs():
-    """聚合 Tab 元数据；同一 TAB.id 的多个模块合并到一个 Tab（如 app+url 共享『启动』）。"""
+    """聚合 Tab 元数据；同一 TAB.id 的多个模块合并到一个 Tab（如 app+url 共享『启动』）。
+    透出解耦契约字段 kind/fields/mergeFrom/storage（阶段①：manifest 驱动前端渲染）。"""
     tabs = {}
     order = []
     for m in MODULES:
         t = m.TAB
         if t["id"] not in tabs:
-            tabs[t["id"]] = {"id": t["id"], "label": t["label"], "icon": t["icon"], "modules": []}
+            tabs[t["id"]] = {
+                "id": t["id"], "label": t["label"], "icon": t["icon"],
+                "kind": t.get("kind"), "fields": t.get("fields"),
+                "mergeFrom": t.get("mergeFrom"), "storage": t.get("storage"),
+                "modules": [],
+            }
             order.append(t["id"])
         if m.NAME not in tabs[t["id"]]["modules"]:
             tabs[t["id"]]["modules"].append(m.NAME)

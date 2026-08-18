@@ -17,10 +17,11 @@ import datetime
 
 HERE = os.path.dirname(os.path.abspath(__file__))          # localhost/modules
 PROJECT_ROOT = os.path.dirname(HERE)                        # localhost
-ENTRIES_PATH = os.path.join(PROJECT_ROOT, "entries.json")
-TODO_PATH = os.path.join(PROJECT_ROOT, "todo.json")
+DATA_DIR = os.environ.get("WB_DATA_DIR") or PROJECT_ROOT    # 运行数据目录（worktree 隔离用 WB_DATA_DIR 覆盖，默认 localhost）
+ENTRIES_PATH = os.path.join(DATA_DIR, "entries.json")
+TODO_PATH = os.path.join(DATA_DIR, "todo.json")
 STATIC_HTML = os.path.join(PROJECT_ROOT, "static", "index.html")
-PORT = 8765
+PORT = int(os.environ.get("WB_PORT") or "8765")             # worktree 隔离用 WB_PORT 覆盖（默认 8765，主服务无副作用）
 MAX_CHILDREN = 60
 MD_SCAN_DEPTH = 3
 

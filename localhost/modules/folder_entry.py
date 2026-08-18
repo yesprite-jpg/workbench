@@ -18,7 +18,13 @@ import datetime
 from . import core
 
 NAME = "folder_entry"
-TAB = {"id": "folder", "label": "文件夹", "icon": "folder"}
+TAB = {"id": "folder", "label": "文件夹", "icon": "folder",
+       "kind": "entries", "storage": "entries", "mergeFrom": None,
+       "fields": [
+           {"key": "name", "label": "名称", "type": "text"},
+           {"key": "path", "label": "路径", "type": "path"},
+           {"key": "group", "label": "分组", "type": "text"},
+       ]}
 
 
 def _vault():

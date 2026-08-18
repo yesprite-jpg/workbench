@@ -12,7 +12,13 @@ import json
 from . import core
 
 NAME = "todo"
-TAB = {"id": "todo", "label": "待办", "icon": "check-square"}
+TAB = {"id": "todo", "label": "待办", "icon": "check-square",
+       "kind": "todo", "storage": "todo", "mergeFrom": None,
+       "fields": [
+           {"key": "title", "label": "标题", "type": "text"},
+           {"key": "due", "label": "截止", "type": "date"},
+           {"key": "group", "label": "分组", "type": "text"},
+       ]}
 
 
 def _next_id(items):

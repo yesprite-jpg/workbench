@@ -13,7 +13,15 @@ import webbrowser
 from . import core
 
 NAME = "url_entry"
-TAB = {"id": "launch", "label": "启动", "icon": "rocket"}  # 与 app_launch 共享『启动』Tab
+TAB = {"id": "launch", "label": "启动", "icon": "rocket",       # 与 app_launch 共享『启动』Tab
+       "kind": "custom", "storage": "entries", "mergeFrom": ["app", "url"],
+       "fields": [
+           {"key": "name", "label": "名称", "type": "text"},
+           {"key": "target", "label": "目标", "type": "text"},
+           {"key": "note", "label": "备注", "type": "text"},
+           {"key": "added", "label": "添加日期", "type": "date"},
+           {"key": "group", "label": "分组", "type": "text"},
+       ]}
 
 
 def handle_list(ctx):

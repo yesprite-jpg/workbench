@@ -19,3 +19,9 @@ Thumbs.db
 
 # 浏览器调试 profile（含 cookies/login/history 等敏感数据，非截图，禁止入库）
 .tmp_shots/profile*/
+
+# 解耦实验数据副本（不进 git，由 WB_DATA_DIR 指向）
+decouple_data/
+# 运行时数据（铁律：不进 git，由 serve.py 运行时生成）
+localhost/entries.json
+localhost/todo.json
