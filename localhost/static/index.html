@@ -525,6 +525,56 @@ function keyOf(type, item){ return typeOf(type, item); }
 function selId(type, key){ return type+'::'+key; }
 function splitId(id){ const i=id.indexOf('::'); return [id.slice(0,i), id.slice(i+2)]; }
 
+// ===== Tab 解耦注册表（phase ② · D1/D4/D5）=====
+// 新增 Tab = 在此注册一项（或靠 manifest 自动注册），switchTab/refreshAll 无需改动旧代码。
+// kind: 'entries' | 'todo' | 'custom'（来自 manifest，决定通用渲染器形态）
+// mergeFrom: launch 组合型专属（app+url 拼装）
+const REGISTRY = {
+  folder: { kind:'entries', render: renderFolder },
+  launch: { kind:'custom', mergeFrom:['app','url'], render: renderLaunch },
+  todo:   { kind:'todo',   render: renderTodo },
+};
+// 软隔离挂载：单个 Tab 渲染异常被 catch，不扩散到其它 Tab（D5 现有 Tab 软隔离）
+function mountTab(id){
+  const r = REGISTRY[id];
+  if(!r || !r.render) return;
+  try { r.render(); }
+  catch(e){ console.error('[tab '+id+'] render failed, isolated:', e); }
+}
+// 确保 Tab 面板 section 存在：现有 Tab 用静态 div，新 Tab（phase ③）动态生成
+function ensurePanel(id){
+  let sec = document.getElementById('tab-'+id);
+  if(!sec){
+    sec = document.createElement('section');
+    sec.id = 'tab-'+id;
+    sec.className = 'hidden';
+    document.getElementById('main').appendChild(sec);
+  }
+  return sec;
+}
+// 通用渲染器（双轨之一）：entries 类 Tab 零前端代码即可工作（phase ③ 新 Tab 注册即用）。
+// 数据来源于 STORE[tabId]（phase ③ 由通用 list API 填充）；搜索/添加复用既有 widgets。
+const STORE = {};   // tabId -> 数组（phase ③ 接入）
+function genericRender(tabId){
+  const panel = ensurePanel(tabId);
+  const r = REGISTRY[tabId] || {};
+  const term = (searchTerm[tabId]||'').toLowerCase();
+  const list = (STORE[tabId]||[]).filter(it=> !term || (it.name||'').toLowerCase().includes(term));
+  panel.innerHTML =
+    '<div class="entry-toolbar" style="margin-top:24px">'+
+      '<input class="entry-search" id="search-'+tabId+'" placeholder="搜索…" autocomplete="off">'+
+      '<button class="add-btn icon-only" id="add-'+tabId+'" title="添加">'+ICON.plus+'</button>'+
+    '</div>'+
+    '<div class="grid" id="grid-'+tabId+'"></div>'+
+    (list.length===0 ? '<div class="empty-hint left">'+(term?'没有匹配项':'暂无内容')+'</div>' : '');
+  const grid = panel.querySelector('#grid-'+tabId);
+  list.forEach(it=> grid.appendChild(buildCard(tabId, it)));
+  const sb = panel.querySelector('#search-'+tabId);
+  sb.value = searchTerm[tabId]||'';
+  sb.addEventListener('input', ev=>{ searchTerm[tabId]=ev.target.value; genericRender(tabId); });
+  panel.querySelector('#add-'+tabId).onclick = ()=> openAdd(tabId);
+}
+
 // ===== 数据（来自真实后端，不再使用前端 mock）=====
 async function api(path, opts){
   const r = await fetch(path, opts);
@@ -542,7 +592,8 @@ async function refreshAll(){
     const u = await api('/api/url/list'); URLS = u.entries||[];
     const t = await api('/api/todo'); TODO = t.items||[];
   }catch(e){ console.warn('load failed', e); }
-  renderFolder(); renderLaunch(); renderTodo();
+  // 解耦：经 REGISTRY 自动挂载所有已注册 Tab，新增 Tab 无需改动此行（D1 轻量添加）
+  Object.keys(REGISTRY).forEach(mountTab);
   main.classList.remove('init-loading');
   // v8 demo 曾在此自动打开首个文件夹抽屉用于演示；真实前端恢复为用户主动触发。
 }
@@ -568,13 +619,18 @@ function renderNav(tabs){
     b.querySelector('[data-action=import]').onclick=(ev)=>{ ev.stopPropagation(); importTab(t.id); };
     nav.appendChild(b);
   });
+  // 解耦：用 manifest 富化 REGISTRY 元数据（kind/fields/mergeFrom/storage），并为每个 Tab 确保面板存在
+  tabs.forEach(t=>{
+    if(REGISTRY[t.id]) Object.assign(REGISTRY[t.id], {kind:t.kind, fields:t.fields, mergeFrom:t.mergeFrom, storage:t.storage});
+    ensurePanel(t.id);
+  });
 }
 function switchTab(id){
   CUR=id;
+  ensurePanel(id);   // 新 Tab（phase ③）自动建面板；现有 Tab 为 no-op
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active', n.dataset.tab===id));
-  ['folder','launch','todo'].forEach(t=>{
-    document.getElementById('tab-'+t).classList.toggle('hidden', t!==id);
-  });
+  // 解耦：按 REGISTRY 查表显隐面板，不再写死 tab 列表
+  document.querySelectorAll('#main > section').forEach(sec=>sec.classList.toggle('hidden', sec.id!=='tab-'+id));
   closeDrawer(); // 切换 Tab 自动关抽屉
 }
 
@@ -1261,7 +1317,7 @@ document.getElementById('theme').onclick=()=>{
 // URL hash 直达标签（如 /#launch），便于外部链接与 headless 截图
 (function(){
   const h=location.hash.replace('#','');
-  if(h && ['folder','launch','todo'].includes(h)) switchTab(h);
+  if(h && REGISTRY[h]) switchTab(h);   // 解耦：hash 路由改查 REGISTRY
 })();
 refreshAll();
 </script>
