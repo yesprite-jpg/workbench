@@ -14,7 +14,7 @@ tab 与存储的映射（与 core.py / folder_entry.py / app_launch.py / url_ent
 导入策略为「整表替换」：导入时先把该 Tab 在存储中对应的现有项清空，再写入文件内容。
 这样备份/恢复语义最干净，配合前端导出即可随时留存、一键还原。
 """
-from . import core
+from . import core, notes
 import datetime
 
 
@@ -66,10 +66,12 @@ def handle_export(ctx):
     tab = _tab_from_query(ctx)
     if tab == "todo":
         items = core.load_todo()
+    elif tab == "notes":
+        items = notes.load_notes()
     elif tab in TAB_FILTERS:
         items = [_normalize_entry(e) for e in core.load_cfg().get("entries", []) if TAB_FILTERS[tab](e)]
     else:
-        return ctx.err(400, "未知 tab（应为 folder/launch/todo）")
+        return ctx.err(400, "未知 tab（应为 folder/launch/todo/notes）")
     return ctx.ok({
         "tab": tab,
         "exported_at": datetime.datetime.now().isoformat(timespec="seconds"),
@@ -88,6 +90,10 @@ def handle_import(ctx):
         core.save_todo(items)
         return ctx.ok({"ok": True, "count": len(items)})
 
+    if tab == "notes":
+        notes.save_notes(items)
+        return ctx.ok({"ok": True, "count": len(items)})
+
     if tab in TAB_FILTERS:
         cfg = core.load_cfg()
         filt = TAB_FILTERS[tab]
@@ -96,7 +102,7 @@ def handle_import(ctx):
         core.save_cfg(cfg)
         return ctx.ok({"ok": True, "count": len(items)})
 
-    return ctx.err(400, "未知 tab（应为 folder/launch/todo）")
+    return ctx.err(400, "未知 tab（应为 folder/launch/todo/notes）")
 
 
 def routes():

@@ -485,7 +485,7 @@ const ICON = {
   export:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>',
   import:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>'
 };
-const ICON_NAME = {folder:'folder', rocket:'rocket', 'check-square':'checkSquare', launch:'rocket', todo:'checkSquare'};
+const ICON_NAME = {folder:'folder', rocket:'rocket', 'check-square':'checkSquare', launch:'rocket', todo:'checkSquare', note:'file'};
 const CAP = {folder:8, app:5, url:5};   // 收藏上限（刻意为之，勿统一）
 const FAV_KEY = 'wb_fav_v1';
 let FAV = loadFav();
@@ -533,6 +533,9 @@ const REGISTRY = {
   folder: { kind:'entries', render: renderFolder },
   launch: { kind:'custom', mergeFrom:['app','url'], render: renderLaunch },
   todo:   { kind:'todo',   render: renderTodo },
+  // phase ③ 新 Tab 范本：注册一项即完成接入，旧 Tab 零改动。
+  // kind:'custom' + 自包含 <tab-notes> Web Component（硬隔离：错误边界圈住自身异常）。
+  notes:  { kind:'custom', mergeFrom:null, render: mountTabNotes },
 };
 // 软隔离挂载：单个 Tab 渲染异常被 catch，不扩散到其它 Tab（D5 现有 Tab 软隔离）
 function mountTab(id){
@@ -574,6 +577,93 @@ function genericRender(tabId){
   sb.addEventListener('input', ev=>{ searchTerm[tabId]=ev.target.value; genericRender(tabId); });
   panel.querySelector('#add-'+tabId).onclick = ()=> openAdd(tabId);
 }
+
+// phase ③ 新 Tab 挂载器：每次刷新清空并重建 WC，使其重新拉取数据（等价于旧 Tab 的 render 重渲染）。
+// 旧 Tab（folder/launch/todo）的渲染函数完全不变 —— 新 Tab 的接入止于此一行注册。
+function mountTabNotes(){
+  const panel = ensurePanel('notes');
+  panel.innerHTML = '';
+  panel.appendChild(document.createElement('tab-notes'));
+}
+
+// ===== phase ③ 隔离型新 Tab 范本：<tab-notes> 自包含 renderer + 错误边界（硬隔离 D5）=====
+// 所有 DOM / 数据 / 交互都在自身内部；渲染或交互异常被圈在自身 DOM 内（错误边界），
+// 不会抛到全局、不会扩散到其它 Tab。证明"加 Tab 从一开始就是隔离单元"。
+const NOTES_DEL_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>';
+class TabNotes extends HTMLElement {
+  connectedCallback(){
+    if(this._init) return;
+    this._init = true;
+    this._render();   // 异步；异常在 _render 内部捕获，不向外抛
+  }
+  async _render(){
+    try{
+      this.innerHTML =
+        '<div class="entry-toolbar" style="margin-top:24px">'+
+          '<input class="entry-search" id="notes-search" placeholder="搜索笔记…" autocomplete="off">'+
+          '<button class="add-btn icon-only" id="notes-add" title="新建笔记">'+ICON.plus+'</button>'+
+        '</div>'+
+        '<div class="grid" id="notes-grid"></div>';
+      const data = await fetch('/api/notes').then(r=>r.json());
+      const items = data.items||[];
+      const grid = this.querySelector('#notes-grid');
+      if(items.length===0){
+        grid.innerHTML = '<div class="empty-hint left">暂无笔记</div>';
+      } else {
+        items.forEach(n=> grid.appendChild(this._card(n)));
+      }
+      const sb = this.querySelector('#notes-search');
+      sb.addEventListener('input', ev=>{
+        const term = (ev.target.value||'').toLowerCase();
+        this.querySelectorAll('#notes-grid .card').forEach(c=>{
+          const t = (c.dataset.title||'').toLowerCase();
+          c.style.display = (!term || t.includes(term)) ? '' : 'none';
+        });
+      });
+      this.querySelector('#notes-add').onclick = ()=> this._openAdd();
+    }catch(e){ this._error(e); }
+  }
+  _card(n){
+    const c = document.createElement('div');
+    c.className = 'card';
+    c.dataset.title = n.title||'';
+    const preview = (n.content||'').replace(/\s+/g,' ').slice(0,60);
+    c.innerHTML =
+      '<div class="c-name">'+esc(n.title)+'</div>'+
+      '<div class="c-meta">'+(preview?esc(preview):'\u00A0')+'</div>'+
+      '<span class="card-arrow" data-act="open" title="查看/编辑">'+ICON.arrow+'</span>'+
+      '<span class="t-del" data-act="del" title="删除">'+NOTES_DEL_SVG+'</span>';
+    c.querySelector('[data-act="open"]').onclick = (ev)=>{ ev.stopPropagation(); this._openAdd(n); };
+    c.querySelector('[data-act="del"]').onclick = (ev)=>{ ev.stopPropagation(); this._del(n.id); };
+    return c;
+  }
+  async _openAdd(n){
+    const title = prompt('笔记标题'+(n?'(编辑)':''), n?n.title:'');
+    if(title===null) return;
+    const content = prompt('笔记内容', n?(n.content||''):'');
+    if(content===null) return;
+    const body = n ? {id:n.id, title:title.trim(), content:content.trim()} : {title:title.trim(), content:content.trim()};
+    const path = n ? '/api/notes/update' : '/api/notes/add';
+    try{
+      await fetch(path, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+      this._render();
+    }catch(e){ alert('保存失败：'+e.message); }
+  }
+  async _del(id){
+    if(!confirm('确定删除该笔记？')) return;
+    try{
+      await fetch('/api/notes/delete', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({id})});
+      this._render();
+    }catch(e){ alert('删除失败：'+e.message); }
+  }
+  _error(e){
+    // 错误边界：仅圈住本 Tab，不影响其它 Tab（硬隔离）。内联样式自包含，不依赖页面 CSS。
+    this.innerHTML = '<div style="margin-top:24px;padding:16px;border:1px solid #333;border-radius:2px;'+
+      'color:#666;font-size:13px;line-height:1.6">\u26A0 笔记模块出错，已隔离（不影响其它 Tab）。</div>';
+    console.error('[tab-notes] error boundary caught:', e);
+  }
+}
+if(!customElements.get('tab-notes')) customElements.define('tab-notes', TabNotes);
 
 // ===== 数据（来自真实后端，不再使用前端 mock）=====
 async function api(path, opts){

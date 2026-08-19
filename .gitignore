@@ -25,3 +25,4 @@ decouple_data/
 # 运行时数据（铁律：不进 git，由 serve.py 运行时生成）
 localhost/entries.json
 localhost/todo.json
+localhost/notes.json

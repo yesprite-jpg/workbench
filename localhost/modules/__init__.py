@@ -4,9 +4,9 @@
 新增一个功能 = 新建 modules/xxx.py（导出 NAME / TAB / routes()），在此 import 并加入 MODULES。
 server.py 不写任何业务路由，只合并这里的 routes() 与 get_tabs()。
 """
-from . import folder_entry, app_launch, url_entry, todo, backup
+from . import folder_entry, app_launch, url_entry, todo, backup, notes
 
-MODULES = [folder_entry, app_launch, url_entry, todo]
+MODULES = [folder_entry, app_launch, url_entry, todo, notes]
 
 
 def get_routes():
