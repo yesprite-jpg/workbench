@@ -41,6 +41,7 @@ def load_notes():
 
 
 def save_notes(data):
+    os.makedirs(core.DATA_DIR, exist_ok=True)  # 双保险：目录缺失时自愈
     tmp = NOTES_PATH + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)

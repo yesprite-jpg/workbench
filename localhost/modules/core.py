@@ -21,6 +21,10 @@ DATA_DIR = os.environ.get("WB_DATA_DIR") or PROJECT_ROOT    # 运行数据目录
 ENTRIES_PATH = os.path.join(DATA_DIR, "entries.json")
 TODO_PATH = os.path.join(DATA_DIR, "todo.json")
 STATIC_HTML = os.path.join(PROJECT_ROOT, "static", "index.html")
+
+# 运行数据目录兜底：WB_DATA_DIR 可能指向尚未创建的隔离目录（如 decouple_data/），
+# 模块导入即确保目录存在，避免 save_cfg/load_cfg/todo/notes 写文件时抛 [Errno 2] No such file or directory。
+os.makedirs(DATA_DIR, exist_ok=True)
 PORT = int(os.environ.get("WB_PORT") or "8765")             # worktree 隔离用 WB_PORT 覆盖（默认 8765，主服务无副作用）
 MAX_CHILDREN = 60
 MD_SCAN_DEPTH = 3
@@ -75,12 +79,17 @@ def make_link(abspath, vault_root, vault_id):
 
 
 def load_cfg():
-    with open(ENTRIES_PATH, encoding="utf-8") as f:
-        return json.load(f)
+    try:
+        with open(ENTRIES_PATH, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, json.JSONDecodeError):
+        # 文件不存在/损坏：返回默认空配置，而非让服务崩溃（首启隔离目录时常见）
+        return {"entries": []}
 
 
 def save_cfg(cfg):
     """原子写回 entries.json（先写临时文件再 replace，避免半截写入）。"""
+    os.makedirs(DATA_DIR, exist_ok=True)  # 双保险：防止运行期目录被删
     tmp = ENTRIES_PATH + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(cfg, f, ensure_ascii=False, indent=2)
@@ -327,6 +336,7 @@ def load_todo():
 
 
 def save_todo(data):
+    os.makedirs(DATA_DIR, exist_ok=True)  # 双保险：目录缺失时自愈
     with open(TODO_PATH, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
 
