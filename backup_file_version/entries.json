@@ -1,21 +1,16 @@
 {
-  "vault_root": "F:\\obsidianTemp\\maopao",
-  "vault_name": "maopao",
+  "vault_root": "~/obsidian-vault",
+  "vault_name": "example-vault",
   "entries": [
     {
-      "name": "待办 raw/todo",
-      "path": "F:\\obsidianTemp\\maopao\\raw\\todo",
-      "group": "每日必看"
+      "name": "示例入口 1",
+      "path": "~/obsidian-vault/raw/todo",
+      "group": "示例分组"
     },
     {
-      "name": "收件箱 raw/inbox",
-      "path": "F:\\obsidianTemp\\maopao\\raw\\inbox",
-      "group": "每日必看"
-    },
-    {
-      "name": "媒体库 mediaTemp",
-      "path": "F:\\mediaTemp",
-      "group": "外接目录"
+      "name": "示例入口 2",
+      "path": "~/obsidian-vault/raw/inbox",
+      "group": "示例分组"
     }
   ]
 }
